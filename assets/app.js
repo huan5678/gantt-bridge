@@ -332,7 +332,7 @@ async function importFile(file) {
       const bytes = new Int8Array(await file.arrayBuffer());
       const mpxj = await import("../vendor/mpxj-web.js");
       project = C.fromMpxjJson(JSON.parse(mpxj.open(bytes)));
-      notice(`已匯入 ${file.name}（${project.format.toUpperCase()}）：${project.tasks.length} 項任務。`);
+      notice(`已匯入 ${file.name}（${project.format.toUpperCase()}）：${project.tasks.length} 項任務${project.calendar ? `，已套用檔案內日曆「${project.calendar.name || "標準"}」（假日 ${project.calendar.holidays.length} 天）` : ""}。`);
       render();
     } catch (err) {
       notice(`匯入失敗：${err.message}`);
@@ -529,7 +529,7 @@ function renderCalendarSettings() {
   const c = cal();
   const dayNames = ["日", "一", "二", "三", "四", "五", "六"];
   $("#calendar-settings").innerHTML = `
-    <p class="menu-label">工期計算方式</p>
+    <p class="menu-label">工期計算方式${c.source === "mpp" ? `（來自 .mpp 日曆「${esc(c.name || "標準")}」）` : ""}</p>
     <label class="menu-item col-toggle"><span>工作天（跳過例假日）</span>
       <input type="radio" name="cal-mode" value="work" ${c.mode === "work" ? "checked" : ""}></label>
     <label class="menu-item col-toggle"><span>日曆天（連續計算）</span>
