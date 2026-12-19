@@ -93,12 +93,15 @@ function renderTable() {
   tbody.querySelectorAll("tr[data-i]").forEach((tr) => {
     const i = Number(tr.dataset.i);
     tr.addEventListener("click", () => {
-      if (selectedIndex !== i) { selectedIndex = i; renderTable(); }
+      selectedIndex = i;
+      tbody.querySelectorAll("tr[data-i]").forEach((r) =>
+        r.classList.toggle("selected", Number(r.dataset.i) === i));
     });
     tr.addEventListener("contextmenu", (e) => {
       e.preventDefault();
       selectedIndex = i;
-      renderTable();
+      tbody.querySelectorAll("tr[data-i]").forEach((r) =>
+        r.classList.toggle("selected", Number(r.dataset.i) === i));
       showContextMenu(e.clientX, e.clientY, i);
     });
     tr.querySelectorAll("input").forEach((input) => {
@@ -823,10 +826,11 @@ document.addEventListener("keydown", (e) => {
   const editing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "");
   if (selectedIndex < 0 || !project.tasks[selectedIndex]) return;
   const mod = e.metaKey || e.ctrlKey;
-  if (mod && e.key.toLowerCase() === "c" && !editing) {
+  const textSelected = String(window.getSelection() || "").length > 0;
+  if (mod && e.key.toLowerCase() === "c" && !textSelected) {
     clipboardTask = project.tasks[selectedIndex];
     notice(`已複製「${clipboardTask.name}」，Ctrl/⌘+V 貼上為新任務。`);
-  } else if (mod && e.key.toLowerCase() === "v" && !editing && clipboardTask) {
+  } else if (mod && e.key.toLowerCase() === "v" && clipboardTask && !textSelected) {
     e.preventDefault();
     project.tasks.splice(selectedIndex + 1, 0, cloneTask(clipboardTask));
     selectedIndex += 1;
