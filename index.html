@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GanttBridge 甘特橋｜Microsoft Project 匯入匯出與甘特圖</title>
 <meta name="description" content="跨平台甘特圖工具：匯入 Microsoft Project XML、CSV、JSON，編輯任務與相依性，匯出 MS Project XML、Mermaid 與 SVG。">
-<link rel="stylesheet" href="assets/styles.css?v=1797668451">
+<link rel="stylesheet" href="assets/styles.css?v=1797668561">
 </head>
 <body>
 <header class="appbar">
@@ -87,7 +87,7 @@
         <table id="task-table">
           <thead><tr>
             <th class="c-id">#</th><th>任務名稱</th><th class="c-date">開始</th><th class="c-date">完成</th>
-            <th class="c-num">工期</th><th class="c-num">完成%</th><th class="c-pred">前置任務</th>
+            <th class="c-num">工作日</th><th class="c-num">完成%</th><th class="c-pred">前置任務</th>
             <th class="c-res">資源</th><th class="c-ms" title="里程碑">◆</th><th class="c-act"></th>
           </tr></thead>
           <tbody></tbody>
@@ -96,7 +96,7 @@
       <div class="splitter" id="splitter" title="拖曳調整左右寬度"></div>
       <div id="gantt-scroll"><svg id="gantt" role="img" aria-label="甘特圖"></svg></div>
     </div>
-    <p class="hint">在表格最下方點「＋ 新增任務」或在任務名稱按 Enter 新增下一列；列上按鈕可插入、縮排、刪除。前置任務格式：<code>2</code>、<code>2FS+3d</code>、<code>3SS</code>。甘特圖可拖曳任務條、拖右緣調整工期、雙擊空白處新增任務、方向鍵移動選取的任務條；紅色為要徑，狀態色點：灰未開始、藍進行中、綠完成。</p>
+    <p class="hint">在表格最下方點「＋ 新增任務」或在任務名稱按 Enter 新增下一列；列上按鈕可插入、縮排、刪除。前置任務格式：<code>2</code>、<code>2FS+3d</code>、<code>3SS</code>。甘特圖可拖曳任務條、拖右緣調整工作日、雙擊空白處新增任務、方向鍵移動選取的任務條；紅色為要徑，狀態色點：灰未開始、藍進行中、綠完成。</p>
   </section>
 
   <details class="panel">
@@ -112,8 +112,8 @@
 <footer>
   <p>檔案只在你的瀏覽器內處理，不會上傳。.mpp／.mpt／.mpx 以 MPXJ（LGPL-2.1）解析；匯出的 XML／MPX 可被 Microsoft Project 開啟並另存為 .mpp。</p>
 </footer>
-<script src="assets/core.js?v=1797668451"></script>
-<script src="assets/app.js?v=1797668451"></script>
+<script src="assets/core.js?v=1797668561"></script>
+<script src="assets/app.js?v=1797668561"></script>
 <div id="print-modal" hidden>
     <div class="print-dialog">
       <div class="print-head"><strong>列印預覽／PDF</strong>
