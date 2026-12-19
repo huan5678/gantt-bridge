@@ -459,13 +459,15 @@ document.querySelectorAll("[data-export]").forEach((btn) => {
 
 // bar label positions (persisted): inside/left/right/above/below
 const LABEL_FIELDS = [["none","不顯示"],["name","任務名稱"],["resource","資源"],
-  ["dates","開始–完成"],["percent","完成%"],["duration","工期"]];
+  ["start","開始日期"],["finish","完成日期"],["dates","開始–完成"],["percent","完成%"],["duration","工期"]];
 let barLabels = { inside: "name", right: "resource", left: "none", above: "none", below: "none",
   ...JSON.parse(localStorage.getItem("gantt-bridge-bar-labels") || "{}") };
 function barLabelText(t, field) {
   switch (field) {
     case "name": return t.name;
     case "resource": return t.resource || "";
+    case "start": return C.fmtDate(t.start);
+    case "finish": return C.fmtDate(t.finish);
     case "dates": return `${C.fmtDate(t.start)} – ${C.fmtDate(t.finish)}`;
     case "percent": return `${Math.round(t.percent)}%`;
     case "duration": return `${t.durationDays} 天`;
