@@ -317,3 +317,5 @@ tr.selected .row-actions, tr:hover .row-actions { visibility: visible; }
 .print-content .milestone { fill: #b45309; }
 .print-content .dep { stroke: #94a3b8; fill: none; }
 .print-content .status-dot { fill: #64748b; }
+
+.task-tools { display: none; }
