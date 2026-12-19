@@ -441,22 +441,20 @@ function toMPX(project) {
   };
   const d = (date) => {
     const x = parseDate(date);
-    return `${String(x.getMonth() + 1).padStart(2, "0")}/${String(x.getDate()).padStart(2, "0")}/${x.getFullYear()}`;
+    return `${String(x.getDate()).padStart(2, "0")}/${String(x.getMonth() + 1).padStart(2, "0")}/${x.getFullYear()}`; // MPXJ default dd/MM/yyyy
   };
   const resources = [...new Set(project.tasks.flatMap((t) =>
     String(t.resource || "").split(/[,;]/).map((r) => r.trim()).filter(Boolean)))];
   const lines = [
     "MPX,GanttBridge,4.0,ANSI",
-    "10,$,After,2,.,,,,0",
-    "11,0,1,8,40,0,0,0,0,0,0,0",
-    "12,2,0,0,/,/,:,AM,PM,8:00 AM,5:00 PM",
     `30,${q(project.name)}`,
   ];
   if (resources.length) {
-    lines.push("40,ID,Name");
+    lines.push("40,ID,Name", "41,40,1");
     resources.forEach((r, i) => lines.push(`50,${i + 1},${q(r)}`));
   }
-  lines.push("60,ID,Name,Duration,Start,Finish,% Complete,Predecessors,Milestone,Outline Level");
+  lines.push("60,ID,Name,Duration,Start,Finish,% Complete,Predecessors,Milestone,Outline Level",
+    "61,90,1,40,50,51,44,70,81,3");
   for (const t of project.tasks) {
     const pred = formatPredecessors(t.predecessors);
     lines.push(["70", t.id, q(t.name), `${t.durationDays}d`, d(t.start), d(t.finish),
