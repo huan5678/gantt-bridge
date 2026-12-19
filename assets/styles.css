@@ -169,3 +169,17 @@ main { padding-top: 8px; }
   .appbar-right { display: none; }
   .menu-btn { padding: 8px 10px; }
 }
+
+/* --- shadcn-style gantt polish --- */
+#gantt .axis-top { font-size: 11.5px; font-weight: 600; fill: var(--text); }
+#gantt .bar.status-planned { fill: #dbeafe; }
+#gantt .bar.status-active { fill: #bfdbfe; }
+#gantt .bar.status-done { fill: #bbf7d0; }
+#gantt .bar.crit { fill: #fecaca; }
+#gantt .bar-progress { fill: rgba(37,99,235,.45); }
+#gantt .status-dot.status-planned { fill: #94a3b8; }
+#gantt .status-dot.status-active { fill: #2563eb; }
+#gantt .status-dot.status-done { fill: #16a34a; }
+#gantt .bar-label { font-size: 12px; fill: #1e3a5f; pointer-events: none; }
+#gantt .bar-group:focus { outline: none; }
+#gantt .bar-group:focus .bar { stroke: var(--accent); stroke-width: 2; }
