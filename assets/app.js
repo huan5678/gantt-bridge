@@ -49,6 +49,7 @@ function notice(msg) {
 
 function render() {
   $("#project-name").value = project.name;
+  fitProjectName();
   if (document.querySelector("#calendar-settings")?.dataset.project !== project.name) {
     document.querySelector("#calendar-settings").dataset.project = project.name;
     renderCalendarSettings();
@@ -387,6 +388,14 @@ $("#new-btn").addEventListener("click", () => {
   if (input) { input.focus(); input.select(); }
 });
 $("#sample-btn").addEventListener("click", () => { project = structuredClone(SAMPLE); notice("已載入範例專案。"); render(); });
+function fitProjectName() {
+  const input = $("#project-name");
+  const canvas = fitProjectName.canvas || (fitProjectName.canvas = document.createElement("canvas"));
+  const ctx = canvas.getContext("2d");
+  ctx.font = "700 19px " + getComputedStyle(document.body).fontFamily;
+  input.style.width = `${Math.max(120, ctx.measureText(input.value || "").width + 24)}px`;
+}
+$("#project-name").addEventListener("input", fitProjectName);
 $("#project-name").addEventListener("change", (e) => { project.name = e.target.value; render(); });
 function fitProject() {
   if (!project.tasks.length) return;
