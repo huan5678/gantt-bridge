@@ -409,7 +409,7 @@ function fromMpxjJson(data) {
       : "不是有效的 Microsoft Project 檔案");
   }
   const uidToId = new Map();
-  const rawTasks = (data.tasks || []).filter((t) => !t.blank && t.name != null);
+  const rawTasks = (data.tasks || []).filter((t) => !t.blank && t.name != null && t.level !== 0); // drop project root summary
   rawTasks.forEach((t, i) => uidToId.set(t.uid, t.id != null ? t.id : i + 1));
   const resName = new Map((data.resources || []).map((r) => [r.uid, r.name || ""]));
   const taskRes = new Map();
