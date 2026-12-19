@@ -101,7 +101,7 @@ function renderTable() {
       });
     });
     const nameInput = tr.querySelector('[data-f="name"]');
-    nameInput.addEventListener("keydown", (e) => {
+    nameInput?.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
         e.preventDefault();
         project.tasks[i].name = nameInput.value;
