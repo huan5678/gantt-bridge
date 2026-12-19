@@ -27,31 +27,42 @@ let selectedSet = new Set();
 let clipboardTask = null;
 let clipboardTasks = [];
 function updateToolbar() {
+  // Keep selection state valid after import/delete/render, and only show
+  // the task tools when at least one task is really selected.
+  selectedSet = new Set([...selectedSet].filter((i) => i >= 0 && i < project.tasks.length));
+  if (!selectedSet.size) selectedIndex = -1;
+  else if (!selectedSet.has(selectedIndex)) selectedIndex = Math.min(...selectedSet);
   const bar = document.querySelector(".task-tools");
   if (bar) bar.style.display = selectedSet.size ? "inline-flex" : "none";
+}
+function selectTasks(indices, anchor) {
+  selectedSet = new Set(indices);
+  selectedIndex = anchor ?? (indices.length ? indices[0] : -1);
+  updateToolbar();
+}
+function copySelection() {
+  if (!selectedSet.size) { notice("先點選一條任務。"); return false; }
+  clipboardTasks = [...selectedSet].sort((x, y) => x - y).map((i) => project.tasks[i]);
+  clipboardTask = clipboardTasks[0];
+  notice(clipboardTasks.length > 1 ? `已複製 ${clipboardTasks.length} 項任務。` : `已複製「${clipboardTask.name}」。`);
+  return true;
+}
+function pasteClipboard(afterIndex = selectedIndex) {
+  if (!clipboardTask) { notice("尚未複製任務。"); return false; }
+  const at = afterIndex >= 0 ? afterIndex + 1 : project.tasks.length;
+  const copies = (clipboardTasks.length ? clipboardTasks : [clipboardTask]).map((t) => cloneTask(t));
+  project.tasks.splice(at, 0, ...copies);
+  selectTasks(copies.map((_, k) => at + k), at);
+  renumber(); render();
+  return true;
 }
 window.addEventListener("error", (e) => {
   const n = document.querySelector("#notice");
   if (n) n.textContent = "錯誤：" + e.message;
 });
 document.addEventListener("DOMContentLoaded", () => {});
-$("#tool-copy").addEventListener("click", () => {
-  if (selectedSet.size > 1) {
-    clipboardTasks = [...selectedSet].sort((x, y) => x - y).map((i) => project.tasks[i]);
-    clipboardTask = clipboardTasks[0];
-    notice(`已複製 ${clipboardTasks.length} 項任務。`);
-  } else if (selectedIndex >= 0) { clipboardTask = project.tasks[selectedIndex]; clipboardTasks = [clipboardTask]; notice(`已複製「${clipboardTask.name}」。`); }
-  else notice("先點選一條任務。");
-});
-$("#tool-paste").addEventListener("click", () => {
-  if (!clipboardTask) { notice("尚未複製任務。"); return; }
-  const at = selectedIndex >= 0 ? selectedIndex + 1 : project.tasks.length;
-  const copies = (clipboardTasks.length ? clipboardTasks : [clipboardTask]).map((t) => cloneTask(t));
-  project.tasks.splice(at, 0, ...copies);
-  selectedIndex = at;
-  selectedSet = new Set(copies.map((_, k) => at + k));
-  renumber(); render();
-});
+$("#tool-copy").addEventListener("click", copySelection);
+$("#tool-paste").addEventListener("click", () => pasteClipboard());
 $("#tool-dup").addEventListener("click", () => {
   if (selectedIndex >= 0) duplicateTask(selectedIndex); else notice("先點選一條任務。");
 });
@@ -98,12 +109,13 @@ function render() {
   const done = tasks.length
     ? Math.round(tasks.reduce((s, t) => s + t.percent, 0) / tasks.length) : 0;
   $("#summary").textContent = `${project.tasks.length} 項任務 · 平均完成 ${done}%`;
+  updateToolbar();
   save();
 }
 
 function renderTable() {
   const tbody = $("#task-table tbody");
-  tbody.innerHTML = project.tasks.map((t, i) => `<tr data-i="${i}" tabindex="0" class="${t.summary ? "summary" : ""}${i === selectedIndex ? " selected" : ""}">
+  tbody.innerHTML = project.tasks.map((t, i) => `<tr data-i="${i}" tabindex="0" class="${t.summary ? "summary" : ""}${selectedSet.has(i) ? " selected" : ""}">
     <td>${t.id}</td>
     <td><input data-f="name" value="${esc(t.name)}" style="padding-left:${(t.outlineLevel - 1) * 16 + 6}px"></td>
     <td><input data-f="start" type="date" value="${C.fmtDate(t.start)}"></td>
@@ -138,6 +150,7 @@ function renderTable() {
         selectedIndex = i;
         selectedSet = new Set([i]);
       }
+      if (!selectedSet.size) selectedIndex = -1;
       if (!/INPUT|BUTTON|LABEL/.test(e.target.tagName)) tr.focus();
       tbody.querySelectorAll("tr[data-i]").forEach((r) =>
         r.classList.toggle("selected", selectedSet.has(Number(r.dataset.i))));
@@ -145,9 +158,10 @@ function renderTable() {
     });
     tr.addEventListener("contextmenu", (e) => {
       e.preventDefault();
-      selectedIndex = i;
+      if (!selectedSet.has(i)) selectTasks([i], i);
+      else selectedIndex = i;
       tbody.querySelectorAll("tr[data-i]").forEach((r) =>
-        r.classList.toggle("selected", Number(r.dataset.i) === i));
+        r.classList.toggle("selected", selectedSet.has(Number(r.dataset.i))));
       showContextMenu(e.clientX, e.clientY, i);
     });
     tr.querySelectorAll("input").forEach((input) => {
@@ -204,6 +218,7 @@ function addTaskAt(index, after) {
     id, uid: id, name: "新任務", start, durationDays: 5,
     outlineLevel: after ? after.outlineLevel : 1,
   }, id));
+  selectTasks([index], index);
   render();
   const input = document.querySelector(`#task-table tbody tr[data-i="${index}"] [data-f="name"]`);
   if (input) { input.focus(); input.select(); }
@@ -422,6 +437,7 @@ async function importFile(file) {
       const bytes = new Int8Array(await file.arrayBuffer());
       const mpxj = await import("../vendor/mpxj-web.js");
       project = C.fromMpxjJson(JSON.parse(mpxj.open(bytes)));
+      selectTasks([], -1);
       notice(`已匯入 ${file.name}（${project.format.toUpperCase()}）：${project.tasks.length} 項任務${project.calendar ? `，已套用檔案內日曆「${project.calendar.name || "標準"}」（假日 ${project.calendar.holidays.length} 天）` : ""}。`);
       render();
     } catch (err) {
@@ -441,6 +457,7 @@ async function importFile(file) {
       return;
     }
     notice(`已匯入 ${file.name}：${project.tasks.length} 項任務。`);
+    selectTasks([], -1);
     render();
   } catch (err) {
     notice(`匯入失敗：${err.message}`);
@@ -471,12 +488,13 @@ $("#new-btn").addEventListener("click", () => {
     C.normalizeTask({ id: 1, uid: 1, name: "新任務", start: C.fmtDate(new Date()), durationDays: 5 }, 1),
   ]};
   fitPx = null;
+  selectTasks([], -1);
   notice("已開新專案，從左側表格開始編輯。");
   render();
   const input = document.querySelector('#task-table tbody tr[data-i="0"] [data-f="name"]');
   if (input) { input.focus(); input.select(); }
 });
-$("#sample-btn").addEventListener("click", () => { project = structuredClone(SAMPLE); notice("已載入範例專案。"); render(); });
+$("#sample-btn").addEventListener("click", () => { project = structuredClone(SAMPLE); selectTasks([], -1); notice("已載入範例專案。"); render(); });
 function fitProjectName() {
   const input = $("#project-name");
   const canvas = fitProjectName.canvas || (fitProjectName.canvas = document.createElement("canvas"));
@@ -896,21 +914,22 @@ function renumber() {
 }
 function duplicateTask(i) {
   project.tasks.splice(i + 1, 0, cloneTask(project.tasks[i]));
-  selectedIndex = i + 1;
+  selectTasks([i + 1], i + 1);
   renumber();
   render();
 }
 function deleteTask(i) {
   if (selectedSet.size > 1) {
     project.tasks = project.tasks.filter((_, idx) => !selectedSet.has(idx));
-    selectedSet.clear();
-    selectedIndex = Math.min(i, project.tasks.length - 1);
+    const next = Math.min(i, project.tasks.length - 1);
+    selectTasks(next >= 0 ? [next] : [], next);
     renumber();
     render();
     return;
   }
   project.tasks.splice(i, 1);
-  selectedIndex = Math.min(i, project.tasks.length - 1);
+  const next = Math.min(i, project.tasks.length - 1);
+  selectTasks(next >= 0 ? [next] : [], next);
   renumber();
   render();
 }
@@ -923,13 +942,10 @@ window.addEventListener("keydown", (e) => {
   const mod = e.metaKey || e.ctrlKey;
   const textSelected = String(window.getSelection() || "").length > 0;
   if (mod && e.key.toLowerCase() === "c" && !textSelected) {
-    clipboardTask = project.tasks[selectedIndex];
-    notice(`已複製「${clipboardTask.name}」，Ctrl/⌘+V 貼上為新任務。`);
+    if (copySelection()) notice(`${$("#notice").textContent} Ctrl/⌘+V 貼上為新任務。`);
   } else if (mod && e.key.toLowerCase() === "v" && clipboardTask && !textSelected) {
     e.preventDefault();
-    project.tasks.splice(selectedIndex + 1, 0, cloneTask(clipboardTask));
-    selectedIndex += 1;
-    render();
+    pasteClipboard();
   } else if (mod && e.key.toLowerCase() === "d" && !editing) {
     e.preventDefault();
     duplicateTask(selectedIndex);
@@ -938,14 +954,16 @@ window.addEventListener("keydown", (e) => {
     deleteTask(selectedIndex);
   } else if (e.key === "ArrowDown") {
     e.preventDefault();
-    selectedIndex = Math.min(project.tasks.length - 1, selectedIndex + 1);
+    const next = Math.min(project.tasks.length - 1, selectedIndex + 1);
+    selectTasks([next], next);
     document.querySelectorAll("#task-table tbody tr[data-i]").forEach((r) =>
-      r.classList.toggle("selected", Number(r.dataset.i) === selectedIndex));
+      r.classList.toggle("selected", selectedSet.has(Number(r.dataset.i))));
   } else if (e.key === "ArrowUp") {
     e.preventDefault();
-    selectedIndex = Math.max(0, selectedIndex - 1);
+    const next = Math.max(0, selectedIndex - 1);
+    selectTasks([next], next);
     document.querySelectorAll("#task-table tbody tr[data-i]").forEach((r) =>
-      r.classList.toggle("selected", Number(r.dataset.i) === selectedIndex));
+      r.classList.toggle("selected", selectedSet.has(Number(r.dataset.i))));
   }
 }, true);
 function showContextMenu(x, y, i) {
@@ -955,8 +973,8 @@ function showContextMenu(x, y, i) {
   menu.style.left = `${x}px`;
   menu.style.top = `${y}px`;
   const items = [
-    ["複製任務 Ctrl/⌘+C", () => { clipboardTask = project.tasks[i]; }],
-    ["貼上為新任務 Ctrl/⌘+V", () => { if (clipboardTask) { project.tasks.splice(i + 1, 0, cloneTask(clipboardTask)); selectedIndex = i + 1; render(); } }],
+    ["複製任務 Ctrl/⌘+C", () => copySelection()],
+    ["貼上為新任務 Ctrl/⌘+V", () => pasteClipboard(i)],
     ["複製一份 Ctrl/⌘+D", () => duplicateTask(i)],
     ["在下方插入任務", () => addTaskAt(i + 1, project.tasks[i])],
     ["縮排 →", () => { project.tasks[i].outlineLevel = Math.min(5, project.tasks[i].outlineLevel + 1); render(); }],
