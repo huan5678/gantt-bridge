@@ -129,7 +129,7 @@ function addTaskAt(index, after) {
   if (input) { input.focus(); input.select(); }
 }
 
-const PX_PER_DAY = { day: 36, week: 14, month: 5 };
+const PX_PER_DAY = { day: 36, week: 14, month: 5, quarter: 2.2 };
 const ROW_H = 34, LABEL_W = 8, HEADER_H = 44;
 
 function renderGantt() {
@@ -156,12 +156,16 @@ function renderGantt() {
       parts.push(`<rect x="${dx}" y="${HEADER_H}" width="${px}" height="${height - HEADER_H}" class="weekend"/>`);
     }
     const label =
-      zoom === "day" ? `${date.getMonth() + 1}/${date.getDate()}` :
+      zoom === "day" ? `${date.getDate()}` :
       zoom === "week" && date.getDay() === 1 ? `${date.getMonth() + 1}/${date.getDate()}` :
-      zoom === "month" && date.getDate() === 1 ? `${date.getFullYear()}/${date.getMonth() + 1}` : "";
+      (zoom === "month" || zoom === "quarter") && date.getDate() === 1 ? `${date.getMonth() + 1}月` : "";
     if (label) {
       parts.push(`<line x1="${dx}" y1="${HEADER_H}" x2="${dx}" y2="${height}" class="grid"/>`);
-      parts.push(`<text x="${dx + 3}" y="${HEADER_H - 12}" class="axis">${label}</text>`);
+      parts.push(`<text x="${dx + 3}" y="${HEADER_H - 8}" class="axis">${label}</text>`);
+    }
+    if (date.getDate() === 1) {
+      parts.push(`<text x="${dx + 3}" y="16" class="axis-top">${date.getFullYear()} 年 ${date.getMonth() + 1} 月</text>`);
+      parts.push(`<line x1="${dx}" y1="0" x2="${dx}" y2="${HEADER_H}" class="grid"/>`);
     }
   }
   const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -184,9 +188,12 @@ function renderGantt() {
       const bw = Math.max(4, C.diffDays(t.start, t.finish) * px);
       const bh = t.summary ? 10 : 18;
       const by = y + (ROW_H - bh) / 2;
-      parts.push(`<g class="bar-group" data-i="${i}">
-        <rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="4" class="bar ${t.summary ? "bar-summary" : ""} ${isCrit ? "crit" : ""}"><title>${esc(t.name)} ${C.fmtDate(t.start)} → ${C.fmtDate(t.finish)}</title></rect>
-        <rect x="${bx}" y="${by}" width="${bw * t.percent / 100}" height="${bh}" rx="4" class="bar-progress"/>
+      const status = t.percent >= 100 ? "done" : t.percent > 0 ? "active" : "planned";
+      parts.push(`<g class="bar-group" data-i="${i}" tabindex="0" role="button"
+          aria-label="${esc(t.name)} ${C.fmtDate(t.start)} 至 ${C.fmtDate(t.finish)}">
+        <rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="6" class="bar status-${status} ${t.summary ? "bar-summary" : ""} ${isCrit ? "crit" : ""}"><title>${esc(t.name)} ${C.fmtDate(t.start)} → ${C.fmtDate(t.finish)}</title></rect>
+        <rect x="${bx}" y="${by}" width="${bw * t.percent / 100}" height="${bh}" rx="6" class="bar-progress"/>
+        ${bw > 64 && !t.summary ? `<circle cx="${bx + 11}" cy="${y + ROW_H / 2}" r="3.5" class="status-dot status-${status}"/><text x="${bx + 20}" y="${y + ROW_H / 2 + 4}" class="bar-label">${esc(t.name)}</text>` : ""}
         <rect x="${bx + bw - 8}" y="${by}" width="8" height="${bh}" class="bar-handle"/>
       </g>`);
       if (t.resource) {
@@ -210,6 +217,7 @@ function renderGantt() {
     }
   }
 
+  svg.dataset.min = min.toISOString();
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
   svg.setAttribute("width", width);
   svg.setAttribute("height", height);
@@ -248,6 +256,36 @@ function attachDrag(svg, px) {
       el.addEventListener("pointermove", move);
       el.addEventListener("pointerup", up);
     });
+    el.addEventListener("keydown", (e) => {
+      const i = Number(el.dataset.i);
+      const t = project.tasks[i];
+      if (t.summary) return;
+      const step = zoom === "day" ? 1 : 7;
+      let handled = true;
+      if (e.key === "ArrowRight" && e.shiftKey) { t.durationDays += step; t.finish = C.addDays(t.start, t.durationDays); }
+      else if (e.key === "ArrowLeft" && e.shiftKey) { t.durationDays = Math.max(0, t.durationDays - step); t.finish = C.addDays(t.start, t.durationDays); }
+      else if (e.key === "ArrowRight") { t.start = C.addDays(t.start, step); t.finish = C.addDays(t.start, t.durationDays); }
+      else if (e.key === "ArrowLeft") { t.start = C.addDays(t.start, -step); t.finish = C.addDays(t.start, t.durationDays); }
+      else handled = false;
+      if (handled) { e.preventDefault(); t.milestone = t.durationDays === 0; render(); }
+    });
+  });
+  // click empty timeline area: add task starting that day (shadcn-style)
+  svg.addEventListener("dblclick", (e) => {
+    if (e.target.closest(".bar-group, .milestone")) return;
+    const rect = svg.getBoundingClientRect();
+    const scaleX = svg.viewBox.baseVal.width / rect.width;
+    const dayOffset = Math.floor(((e.clientX - rect.left) * scaleX - LABEL_W) / px);
+    const row = Math.floor(((e.clientY - rect.top) * (svg.viewBox.baseVal.height / rect.height) - HEADER_H) / ROW_H);
+    const min = new Date(svg.dataset.min);
+    const start = C.addDays(min, dayOffset);
+    const id = Math.max(0, ...project.tasks.map((t) => t.id)) + 1;
+    const at = Math.min(Math.max(row, 0), project.tasks.length);
+    project.tasks.splice(at, 0, C.normalizeTask(
+      { id, uid: id, name: "新任務", start: C.fmtDate(start), durationDays: 5 }, id));
+    render();
+    const input = document.querySelector(`#task-table tbody tr[data-i="${at}"] [data-f="name"]`);
+    if (input) { input.focus(); input.select(); }
   });
 }
 
