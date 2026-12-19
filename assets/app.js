@@ -74,7 +74,7 @@ function renderTable() {
     <td></td><td colspan="9">＋ 新增任務（點這裡，或在任務名稱按 Enter）</td>
   </tr>`;
 
-  tbody.querySelectorAll("tr").forEach((tr) => {
+  tbody.querySelectorAll("tr[data-i]").forEach((tr) => {
     const i = Number(tr.dataset.i);
     tr.querySelectorAll("input").forEach((input) => {
       input.addEventListener("change", () => {
