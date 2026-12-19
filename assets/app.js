@@ -177,7 +177,7 @@ function renderGantt() {
   if (!tasks.length) { svg.innerHTML = ""; return; }
   let min = new Date(Math.min(...tasks.map((t) => t.start)));
   let max = new Date(Math.max(...tasks.map((t) => t.finish)));
-  min = C.addDays(min, barLabels.left !== "none" ? -14 : -2); max = C.addDays(max, 3);
+  min = C.addDays(min, barLabels.left !== "none" ? -14 : -2); max = C.addDays(max, barLabels.right !== "none" ? 16 : 3);
   // zoom sets the scale; extend the visible range so it always fills the width
   const containerW = $("#gantt-scroll").clientWidth || 800;
   const px = fitPx || PX_PER_DAY[zoom];
@@ -296,7 +296,7 @@ function renderGantt() {
     }
   }
 
-  parts.push(...depParts);
+  parts.splice(depInsertAt, 0, ...depParts);
   svg.dataset.min = min.toISOString();
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
   svg.setAttribute("width", width);
