@@ -248,8 +248,8 @@ function renderGantt() {
         const txt = barLabelText(t, barLabels[pos]);
         if (txt) parts.push(`<text x="${lx}" y="${yy}" text-anchor="${anchor}" class="bar-side-label">${esc(txt)}</text>`);
       };
-      mside("right", cx + r + 14, "start", cy + 4);
-      mside("left", cx - r - 14, "end", cy + 4);
+      mside("right", cx + r + 22, "start", cy + 4);
+      mside("left", cx - r - 20, "end", cy + 4);
       mside("above", cx, "middle", y + 12);
       mside("below", cx, "middle", y + ROW_H - 4);
       if (barLabels.inside !== "none") mside("inside", cx + r + 14, "start", cy + 4);
@@ -271,8 +271,8 @@ function renderGantt() {
         if (txt) parts.push(
           `<text x="${x}" y="${yy}" text-anchor="${anchor}" class="bar-side-label">${esc(txt)}</text>`);
       };
-      side("right", bx + bw + 18, "start", y + ROW_H / 2 + 4);
-      side("left", bx - 14, "end", y + ROW_H / 2 + 4);
+      side("right", bx + bw + 26, "start", y + ROW_H / 2 + 4);
+      side("left", bx - 20, "end", y + ROW_H / 2 + 4);
       side("above", bx + bw / 2, "middle", y + 12);
       side("below", bx + bw / 2, "middle", y + ROW_H - 4);
     }
