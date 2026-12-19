@@ -907,3 +907,20 @@ function showContextMenu(x, y, i) {
   document.body.appendChild(menu);
   setTimeout(() => document.addEventListener("click", () => menu.remove(), { once: true }), 0);
 }
+
+$("#tool-copy").addEventListener("click", () => {
+  if (selectedIndex >= 0) { clipboardTask = project.tasks[selectedIndex]; notice(`已複製「${clipboardTask.name}」。`); }
+  else notice("先點選一條任務。");
+});
+$("#tool-paste").addEventListener("click", () => {
+  if (!clipboardTask) { notice("尚未複製任務。"); return; }
+  const at = selectedIndex >= 0 ? selectedIndex + 1 : project.tasks.length;
+  project.tasks.splice(at, 0, cloneTask(clipboardTask));
+  selectedIndex = at; renumber(); render();
+});
+$("#tool-dup").addEventListener("click", () => {
+  if (selectedIndex >= 0) duplicateTask(selectedIndex); else notice("先點選一條任務。");
+});
+$("#tool-del").addEventListener("click", () => {
+  if (selectedIndex >= 0) deleteTask(selectedIndex); else notice("先點選一條任務。");
+});
