@@ -327,4 +327,11 @@ tr.selected .row-actions, tr:hover .row-actions { visibility: visible; }
   opacity: 0; transform: translateY(12px); pointer-events: none;
   transition: opacity .25s ease, transform .25s ease; max-width: min(420px, 90vw);
 }
-#notice.show { opacity: 1; transform: translateY(0); }
+#notice.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
+#notice.error { background: #7f1d1d; }
+#notice .toast-close {
+  margin-left: 12px; background: none; border: none; color: inherit;
+  font-size: 18px; line-height: 1; cursor: pointer; padding: 0 2px;
+  opacity: .75; vertical-align: -2px;
+}
+#notice .toast-close:hover { opacity: 1; }
