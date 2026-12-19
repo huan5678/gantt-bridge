@@ -512,6 +512,14 @@ function applyColumns() {
     });
   });
   localStorage.setItem("gantt-bridge-cols", JSON.stringify([...hiddenCols]));
+  // shrink table to visible columns so no blank area remains
+  requestAnimationFrame(() => {
+    let total = 0;
+    table.querySelectorAll("thead th").forEach((th) => {
+      if (th.style.display !== "none") total += th.offsetWidth;
+    });
+    table.style.width = total ? `${total}px` : "";
+  });
 }
 $("#column-toggles").innerHTML = COLUMNS.map(([key, label]) =>
   `<label class="menu-item col-toggle"><span>${label}</span>
