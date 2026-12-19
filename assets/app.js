@@ -340,6 +340,30 @@ document.querySelectorAll("[data-export]").forEach((btn) => {
   });
 });
 
+// menu bar behaviour
+document.querySelectorAll(".menu").forEach((menu) => {
+  menu.querySelector(".menu-btn").addEventListener("click", (e) => {
+    e.stopPropagation();
+    const wasOpen = menu.classList.contains("open");
+    document.querySelectorAll(".menu.open").forEach((m) => m.classList.remove("open"));
+    if (!wasOpen) menu.classList.add("open");
+  });
+  menu.querySelector(".menu-list").addEventListener("click", () =>
+    menu.classList.remove("open"));
+});
+document.addEventListener("click", () =>
+  document.querySelectorAll(".menu.open").forEach((m) => m.classList.remove("open")));
+document.querySelectorAll("[data-zoom-menu]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelector(`[data-zoom="${btn.dataset.zoomMenu}"]`).click();
+  });
+});
+$("#critical-menu").addEventListener("click", () => {
+  const box = $("#critical-toggle");
+  box.checked = !box.checked;
+  renderGantt();
+});
+
 // sync vertical scroll between table and gantt (MS Project split view)
 const tableScroll = $("#table-scroll"), ganttScroll = $("#gantt-scroll");
 let syncing = false;
