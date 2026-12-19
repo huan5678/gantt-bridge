@@ -266,3 +266,7 @@ main { padding-top: 8px; }
 .zoom #fit-btn.active { background: var(--accent); color: #fff; }
 
 #task-table tbody td { height: var(--row-h, 34px); box-sizing: border-box; }
+
+#gantt .bar-side-label, #gantt .bar-label, #gantt .project-label {
+  paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round;
+}
