@@ -150,7 +150,11 @@ function addTaskAt(index, after) {
 }
 
 const PX_PER_DAY = { day: 36, week: 14, month: 5, quarter: 2.2 };
-const ROW_H = 34, LABEL_W = 8, HEADER_H = 66;
+let ROW_H = 34;
+const LABEL_W = 8, HEADER_H = 66;
+function currentRowH() {
+  return 34 + (barLabels.above !== "none" ? 15 : 0) + (barLabels.below !== "none" ? 15 : 0);
+}
 
 function renderGantt() {
   const svg = $("#gantt");
@@ -166,6 +170,8 @@ function renderGantt() {
   if (C.diffDays(min, max) < neededDays) max = C.addDays(min, neededDays);
   const days = Math.max(7, C.diffDays(min, max));
   const width = LABEL_W + days * px;
+  ROW_H = currentRowH();
+  document.documentElement.style.setProperty("--row-h", `${ROW_H}px`);
   const height = HEADER_H + (tasks.length + 1) * ROW_H + 8;
   const x = (d) => LABEL_W + C.diffDays(min, d) * px;
   const { critical } = C.criticalPath(tasks);
@@ -226,7 +232,7 @@ function renderGantt() {
       const bx = x(t.start);
       const bw = Math.max(4, C.diffDays(t.start, t.finish) * px);
       const bh = t.summary ? 10 : 18;
-      const by = y + (ROW_H - bh) / 2;
+      const by = y + (barLabels.above !== "none" ? 15 : 0) + (34 - bh) / 2;
       const status = t.percent >= 100 ? "done" : t.percent > 0 ? "active" : "planned";
       parts.push(`<g class="bar-group" data-i="${i}" tabindex="0" role="button"
           aria-label="${esc(t.name)} ${C.fmtDate(t.start)} 至 ${C.fmtDate(t.finish)}">
@@ -242,8 +248,8 @@ function renderGantt() {
       };
       side("right", bx + bw + 6, "start", y + ROW_H / 2 + 4);
       side("left", bx - 6, "end", y + ROW_H / 2 + 4);
-      side("above", bx, "start", y + 10);
-      side("below", bx, "start", y + ROW_H - 3);
+      side("above", bx, "start", y + 12);
+      side("below", bx, "start", y + ROW_H - 4);
     }
   });
 
