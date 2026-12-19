@@ -470,6 +470,37 @@ const GanttCore = {
   parseDuration, formatDuration, parsePredecessors, formatPredecessors,
   normalizeTask, parseMSPDI, toMSPDI, parseCSV, toCSV,
   criticalPath, toMermaid, fromMpxjJson, toMPX,
+  isWorkDay, addWorkDays, workDaysBetween,
 };
 if (typeof module !== "undefined" && module.exports) module.exports = GanttCore;
 if (typeof globalThis !== "undefined") globalThis.GanttCore = GanttCore;
+
+/* ---- working calendar ---- */
+// calendar: { mode: "work"|"calendar", weekend: [0,6] (0=Sun), holidays: ["2026-01-01"] }
+function isWorkDay(date, cal) {
+  if (!cal || cal.mode === "calendar") return true;
+  const weekend = cal.weekend || [0, 6];
+  if (weekend.includes(date.getDay())) return false;
+  return !(cal.holidays || []).includes(fmtDate(date));
+}
+function addWorkDays(start, days, cal) {
+  if (!cal || cal.mode === "calendar" || days === 0) return addDays(start, days);
+  let d = new Date(start), remaining = days;
+  const step = days > 0 ? 1 : -1;
+  while (remaining !== 0) {
+    d = addDays(d, step);
+    if (isWorkDay(d, cal)) remaining -= step;
+  }
+  return d;
+}
+function workDaysBetween(start, finish, cal) {
+  if (!cal || cal.mode === "calendar") return diffDays(start, finish);
+  let count = 0, d = new Date(start);
+  const step = finish >= start ? 1 : -1;
+  while (fmtDate(d) !== fmtDate(finish)) {
+    d = addDays(d, step);
+    if (isWorkDay(d, cal)) count += step;
+    if (Math.abs(count) > 10000) break;
+  }
+  return count;
+}
