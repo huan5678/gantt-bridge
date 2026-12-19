@@ -37,6 +37,7 @@
         <button class="menu-item" data-zoom-menu="day">時間軸：日</button>
         <button class="menu-item" data-zoom-menu="week">時間軸：週</button>
         <button class="menu-item" data-zoom-menu="month">時間軸：月</button>
+        <button class="menu-item" data-zoom-menu="quarter">時間軸：季</button>
         <button class="menu-item" id="critical-menu">要徑標示：開／關</button>
       </div>
     </div>
@@ -62,6 +63,7 @@
         <button data-zoom="day">日</button>
         <button data-zoom="week" class="active">週</button>
         <button data-zoom="month">月</button>
+        <button data-zoom="quarter">季</button>
         <label><input type="checkbox" id="critical-toggle" checked> 要徑</label>
       </div>
     </div>
@@ -79,7 +81,7 @@
       <div class="splitter" id="splitter" title="拖曳調整左右寬度"></div>
       <div id="gantt-scroll"><svg id="gantt" role="img" aria-label="甘特圖"></svg></div>
     </div>
-    <p class="hint">在表格最下方點「＋ 新增任務」或在任務名稱按 Enter 新增下一列；列上按鈕可插入、縮排、刪除。前置任務格式：<code>2</code>、<code>2FS+3d</code>、<code>3SS</code>。甘特圖可拖曳任務條移動日期、拖右緣調整工期，紅色為要徑。</p>
+    <p class="hint">在表格最下方點「＋ 新增任務」或在任務名稱按 Enter 新增下一列；列上按鈕可插入、縮排、刪除。前置任務格式：<code>2</code>、<code>2FS+3d</code>、<code>3SS</code>。甘特圖可拖曳任務條、拖右緣調整工期、雙擊空白處新增任務、方向鍵移動選取的任務條；紅色為要徑，狀態色點：灰未開始、藍進行中、綠完成。</p>
   </section>
 
   <details class="panel">
