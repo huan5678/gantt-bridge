@@ -262,8 +262,8 @@ function renderGantt() {
         if (txt && !t.summary) parts.push(
           `<text x="${x}" y="${yy}" text-anchor="${anchor}" class="bar-side-label">${esc(txt)}</text>`);
       };
-      side("right", bx + bw + 6, "start", y + ROW_H / 2 + 4);
-      side("left", bx - 6, "end", y + ROW_H / 2 + 4);
+      side("right", bx + bw + 18, "start", y + ROW_H / 2 + 4);
+      side("left", bx - 14, "end", y + ROW_H / 2 + 4);
       side("above", bx + bw / 2, "middle", y + 12);
       side("below", bx + bw / 2, "middle", y + ROW_H - 4);
     }
