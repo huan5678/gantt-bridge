@@ -623,3 +623,85 @@ splitter.addEventListener("pointerdown", (e) => {
 });
 
 render();
+
+/* ---- print / PDF with pages wide x tall ---- */
+const PAPER_MM = { A4: [210, 297], A3: [297, 420], Letter: [216, 279] };
+function buildPrintContent(scope) {
+  const wrap = document.createElement("div");
+  wrap.className = "print-content";
+  const title = document.createElement("h1");
+  title.textContent = project.name;
+  wrap.appendChild(title);
+  const row = document.createElement("div");
+  row.className = "print-row";
+  if (scope !== "gantt") {
+    const table = $("#task-table").cloneNode(true);
+    table.querySelectorAll("input").forEach((input) => {
+      const span = document.createElement("span");
+      span.textContent = input.value;
+      input.replaceWith(span);
+    });
+    table.querySelectorAll(".row-actions, .col-resizer, #ghost-row").forEach((el) => el.remove());
+    const holder = document.createElement("div");
+    holder.appendChild(table);
+    row.appendChild(holder);
+  }
+  if (scope !== "table") {
+    const svg = $("#gantt").cloneNode(true);
+    svg.removeAttribute("id");
+    const holder = document.createElement("div");
+    holder.appendChild(svg);
+    row.appendChild(holder);
+  }
+  wrap.appendChild(row);
+  return wrap;
+}
+function printScale(content) {
+  const [pw, ph] = PAPER_MM[$("#print-paper").value];
+  const landscape = $("#print-orient").value === "landscape";
+  const pageW = ((landscape ? ph : pw) - 20) * 96 / 25.4; // 10mm margins
+  const pageH = ((landscape ? pw : ph) - 20) * 96 / 25.4;
+  const wide = Math.max(1, Number($("#print-wide").value) || 1);
+  const tall = Math.max(0, Number($("#print-tall").value) || 0);
+  const w = content.scrollWidth, h = content.scrollHeight;
+  let scale = (wide * pageW) / w;
+  if (tall > 0) scale = Math.min(scale, (tall * pageH) / h);
+  return { scale, pageW, pageH, wide, tall: tall || Math.ceil(h * scale / pageH) };
+}
+function refreshPrintPreview() {
+  const preview = $("#print-preview");
+  preview.innerHTML = "";
+  const content = buildPrintContent($("#print-scope").value);
+  preview.appendChild(content);
+  const { scale, pageW, pageH, wide, tall } = printScale(content);
+  content.style.transform = `scale(${scale})`;
+  content.style.transformOrigin = "top left";
+  preview.style.width = `${wide * pageW * 0.62}px`;
+  preview.style.height = `${tall * pageH * 0.62}px`;
+  content.style.zoom = 0.62;
+  preview.dataset.pages = `${wide} × ${tall}`;
+  const info = document.createElement("p");
+  info.className = "hint";
+  info.textContent = `共 ${wide} 頁寬 × ${tall} 頁高（縮放 ${Math.round(scale * 100)}%）`;
+  preview.appendChild(info);
+}
+$("#print-btn").addEventListener("click", () => {
+  $("#print-modal").hidden = false;
+  refreshPrintPreview();
+});
+$("#print-close").addEventListener("click", () => { $("#print-modal").hidden = true; });
+["print-scope", "print-paper", "print-orient", "print-wide", "print-tall"].forEach((id) =>
+  $("#" + id).addEventListener("change", refreshPrintPreview));
+$("#print-go").addEventListener("click", () => {
+  const area = $("#print-area");
+  area.innerHTML = "";
+  const content = buildPrintContent($("#print-scope").value);
+  area.appendChild(content);
+  const { scale } = printScale(content);
+  content.style.zoom = scale;
+  const style = document.createElement("style");
+  style.textContent = `@page { size: ${$("#print-paper").value} ${$("#print-orient").value}; margin: 10mm; }`;
+  document.head.appendChild(style);
+  window.print();
+  style.remove();
+});
