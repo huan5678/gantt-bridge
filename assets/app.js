@@ -152,10 +152,12 @@ function renderGantt() {
   let min = new Date(Math.min(...tasks.map((t) => t.start)));
   let max = new Date(Math.max(...tasks.map((t) => t.finish)));
   min = C.addDays(min, -2); max = C.addDays(max, 3);
-  const days = Math.max(7, C.diffDays(min, max));
-  // auto-fit: stretch to full container width when content is narrower
+  // zoom sets the scale; extend the visible range so it always fills the width
   const containerW = $("#gantt-scroll").clientWidth || 800;
-  const px = Math.max(fitPx || 0, PX_PER_DAY[zoom], (containerW - LABEL_W - 8) / days);
+  const px = fitPx || PX_PER_DAY[zoom];
+  const neededDays = Math.ceil((containerW - LABEL_W - 8) / px);
+  if (C.diffDays(min, max) < neededDays) max = C.addDays(min, neededDays);
+  const days = Math.max(7, C.diffDays(min, max));
   const width = LABEL_W + days * px;
   const height = HEADER_H + (tasks.length + 1) * ROW_H + 8;
   const x = (d) => LABEL_W + C.diffDays(min, d) * px;
