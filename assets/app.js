@@ -132,7 +132,7 @@ function addTaskAt(index, after) {
 }
 
 const PX_PER_DAY = { day: 36, week: 14, month: 5, quarter: 2.2 };
-const ROW_H = 34, LABEL_W = 8, HEADER_H = 44;
+const ROW_H = 34, LABEL_W = 8, HEADER_H = 66;
 
 function renderGantt() {
   const svg = $("#gantt");
@@ -163,7 +163,7 @@ function renderGantt() {
       (zoom === "month" || zoom === "quarter") && date.getDate() === 1 ? `${date.getMonth() + 1}月` : "";
     if (label) {
       parts.push(`<line x1="${dx}" y1="${HEADER_H}" x2="${dx}" y2="${height}" class="grid"/>`);
-      parts.push(`<text x="${dx + 3}" y="${HEADER_H - 8}" class="axis">${label}</text>`);
+      parts.push(`<text x="${dx + 3}" y="${HEADER_H - 6}" class="axis">${label}</text>`);
     }
     if (date.getDate() === 1) {
       parts.push(`<text x="${dx + 3}" y="16" class="axis-top">${date.getFullYear()} 年 ${date.getMonth() + 1} 月</text>`);
@@ -173,7 +173,7 @@ function renderGantt() {
   const today = new Date(); today.setHours(0, 0, 0, 0);
   if (today >= min && today <= max) {
     parts.push(`<line x1="${x(today)}" y1="${HEADER_H - 6}" x2="${x(today)}" y2="${height}" class="today"/>`);
-    parts.push(`<text x="${x(today) + 3}" y="${HEADER_H - 12}" class="today-label">今天</text>`);
+    parts.push(`<text x="${x(today) + 3}" y="${HEADER_H - 6}" class="today-label">今天</text>`);
   }
 
   // whole-project summary bar (0 -> complete) in the header band
@@ -186,9 +186,9 @@ function renderGantt() {
           leaves.reduce((sum, t) => sum + Math.max(t.durationDays, 1), 0)) : 0;
     const bx = x(pStart), bw = Math.max(6, C.diffDays(pStart, pFinish) * px);
     parts.push(`<g class="project-summary">
-      <rect x="${bx}" y="${HEADER_H - 20}" width="${bw}" height="9" rx="4" class="project-bar"/>
-      <rect x="${bx}" y="${HEADER_H - 20}" width="${bw * overall / 100}" height="9" rx="4" class="project-bar-done"/>
-      <text x="${bx}" y="${HEADER_H - 24}" class="project-label">${esc(project.name)} ${C.fmtDate(pStart)} – ${C.fmtDate(pFinish)} · 整體 ${overall}%</text>
+      <rect x="${bx}" y="38" width="${bw}" height="9" rx="4" class="project-bar"/>
+      <rect x="${bx}" y="38" width="${bw * overall / 100}" height="9" rx="4" class="project-bar-done"/>
+      <text x="${bx}" y="32" class="project-label">${esc(project.name)} ${C.fmtDate(pStart)} – ${C.fmtDate(pFinish)} · 整體 ${overall}%</text>
     </g>`);
   }
   const rowY = new Map();
@@ -363,6 +363,16 @@ document.addEventListener("drop", (e) => {
   e.preventDefault();
   document.body.classList.remove("dragging");
   if (e.dataTransfer.files[0]) importFile(e.dataTransfer.files[0]);
+});
+$("#new-btn").addEventListener("click", () => {
+  project = { name: "未命名專案", tasks: [
+    C.normalizeTask({ id: 1, uid: 1, name: "新任務", start: C.fmtDate(new Date()), durationDays: 5 }, 1),
+  ]};
+  fitPx = null;
+  notice("已開新專案，從左側表格開始編輯。");
+  render();
+  const input = document.querySelector('#task-table tbody tr[data-i="0"] [data-f="name"]');
+  if (input) { input.focus(); input.select(); }
 });
 $("#sample-btn").addEventListener("click", () => { project = structuredClone(SAMPLE); notice("已載入範例專案。"); render(); });
 $("#project-name").addEventListener("change", (e) => { project.name = e.target.value; render(); });
