@@ -185,3 +185,8 @@ main { padding-top: 8px; }
 #gantt .bar-group:focus .bar { stroke: var(--accent); stroke-width: 2; }
 
 #task-table th:nth-child(2), #task-table td:nth-child(2) { min-width: 150px; }
+
+.menu-sep { height: 1px; background: var(--border); margin: 6px 4px; }
+.menu-label { margin: 4px 12px; font-size: 12px; color: var(--muted); }
+.col-toggle { cursor: pointer; }
+.col-toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
