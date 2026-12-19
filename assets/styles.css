@@ -306,3 +306,14 @@ tr.selected .row-actions, tr:hover .row-actions { visibility: visible; }
 
 .split { user-select: none; -webkit-user-select: none; }
 .split input, .split textarea { user-select: text; -webkit-user-select: text; }
+
+.print-content { padding: 28px 32px; box-sizing: border-box; }
+.print-content h1 { text-align: center; }
+.print-content .bar.status-planned { fill: #bfdbfe; }
+.print-content .bar.status-active { fill: #93c5fd; }
+.print-content .bar.status-done { fill: #86efac; }
+.print-content .bar.crit { fill: #fecaca; }
+.print-content .bar-progress { fill: rgba(30,64,175,.55); }
+.print-content .milestone { fill: #b45309; }
+.print-content .dep { stroke: #94a3b8; fill: none; }
+.print-content .status-dot { fill: #64748b; }
