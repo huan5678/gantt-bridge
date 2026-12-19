@@ -787,7 +787,7 @@ function buildPrintContent(scope) {
     const table = $("#task-table").cloneNode(true);
     table.querySelectorAll("input").forEach((input) => {
       const span = document.createElement("span");
-      span.textContent = input.value;
+      span.textContent = input.type === "checkbox" ? (input.checked ? "◆" : "") : input.value;
       input.replaceWith(span);
     });
     table.querySelectorAll(".row-actions, .col-resizer, #ghost-row").forEach((el) => el.remove());
@@ -810,6 +810,13 @@ function printScale(content) {
   const landscape = $("#print-orient").value === "landscape";
   const pageW = ((landscape ? ph : pw) - 20) * 96 / 25.4; // 10mm margins
   const pageH = ((landscape ? pw : ph) - 20) * 96 / 25.4;
+  if ($("#print-mode").value === "scale") {
+    const scale = Math.max(0.1, (Number($("#print-scale").value) || 100) / 100);
+    const w = content.scrollWidth, h = content.scrollHeight;
+    return { scale, pageW, pageH,
+      wide: Math.max(1, Math.ceil(w * scale / pageW)),
+      tall: Math.max(1, Math.ceil(h * scale / pageH)) };
+  }
   const wide = Math.max(1, Number($("#print-wide").value) || 1);
   const tall = Math.max(0, Number($("#print-tall").value) || 0);
   const w = content.scrollWidth, h = content.scrollHeight;
@@ -839,7 +846,7 @@ $("#print-btn").addEventListener("click", () => {
   refreshPrintPreview();
 });
 $("#print-close").addEventListener("click", () => { $("#print-modal").hidden = true; });
-["print-scope", "print-paper", "print-orient", "print-wide", "print-tall"].forEach((id) =>
+["print-scope", "print-paper", "print-orient", "print-wide", "print-tall", "print-mode", "print-scale"].forEach((id) =>
   $("#" + id).addEventListener("change", refreshPrintPreview));
 $("#print-go").addEventListener("click", () => {
   const area = $("#print-area");
