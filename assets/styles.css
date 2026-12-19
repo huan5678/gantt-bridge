@@ -193,3 +193,8 @@ main { padding-top: 8px; }
 
 #gantt .bar-side-label { font-size: 11.5px; fill: var(--muted); pointer-events: none; }
 .col-toggle select { font: inherit; font-size: 13px; padding: 3px 6px; border: 1px solid var(--border); border-radius: 6px; background: #fff; }
+
+#gantt .project-bar { fill: #cbd5e1; }
+#gantt .project-bar-done { fill: var(--accent); }
+#gantt .project-label { font-size: 11.5px; font-weight: 700; fill: var(--text); }
+.zoom #fit-btn { border-color: var(--accent); color: var(--accent-dark); font-weight: 600; }
