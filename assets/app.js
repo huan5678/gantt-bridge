@@ -112,6 +112,7 @@ function renderTable() {
       }
     });
   });
+  applyColumns();
   const ghost = $("#ghost-row");
   if (ghost) ghost.addEventListener("click", () =>
     addTaskAt(project.tasks.length, project.tasks[project.tasks.length - 1]));
@@ -375,6 +376,33 @@ document.querySelectorAll("[data-export]").forEach((btn) => {
       download(`${base}.svg`, new XMLSerializer().serializeToString(svg), "image/svg+xml");
     }
     notice(`已匯出 ${kind.toUpperCase()}。`);
+  });
+});
+
+// column visibility (persisted)
+const COLUMNS = [
+  ["id", "#"], ["start", "開始"], ["finish", "完成"], ["duration", "工期"],
+  ["percent", "完成%"], ["pred", "前置任務"], ["resource", "資源"], ["milestone", "里程碑"],
+];
+let hiddenCols = new Set(JSON.parse(localStorage.getItem("gantt-bridge-cols") || "[]"));
+function applyColumns() {
+  const table = $("#task-table");
+  COLUMNS.forEach(([key], idx) => {
+    const col = key === "id" ? 1 : idx + 2; // name is column 2, always visible
+    table.querySelectorAll(`tr > *:nth-child(${col})`).forEach((cell) => {
+      cell.style.display = hiddenCols.has(key) ? "none" : "";
+    });
+  });
+  localStorage.setItem("gantt-bridge-cols", JSON.stringify([...hiddenCols]));
+}
+$("#column-toggles").innerHTML = COLUMNS.map(([key, label]) =>
+  `<label class="menu-item col-toggle"><span>${label}</span>
+     <input type="checkbox" data-col="${key}" ${hiddenCols.has(key) ? "" : "checked"}></label>`).join("");
+document.querySelectorAll("[data-col]").forEach((box) => {
+  box.addEventListener("change", () => {
+    if (box.checked) hiddenCols.delete(box.dataset.col);
+    else hiddenCols.add(box.dataset.col);
+    applyColumns();
   });
 });
 
