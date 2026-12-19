@@ -91,8 +91,13 @@ function save() {
   localStorage.setItem("gantt-bridge-project", JSON.stringify(project, (k, v) =>
     v instanceof Date ? v.toISOString() : v));
 }
+let toastTimer;
 function notice(msg) {
-  $("#notice").textContent = msg;
+  const n = $("#notice");
+  n.textContent = msg;
+  n.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => n.classList.remove("show"), 3200);
 }
 
 function render() {
