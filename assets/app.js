@@ -25,20 +25,28 @@ let zoom = "week";
 let selectedIndex = -1;
 let selectedSet = new Set();
 let clipboardTask = null;
+let clipboardTasks = [];
 window.addEventListener("error", (e) => {
   const n = document.querySelector("#notice");
   if (n) n.textContent = "錯誤：" + e.message;
 });
 document.addEventListener("DOMContentLoaded", () => {});
 $("#tool-copy").addEventListener("click", () => {
-  if (selectedIndex >= 0) { clipboardTask = project.tasks[selectedIndex]; notice(`已複製「${clipboardTask.name}」。`); }
+  if (selectedSet.size > 1) {
+    clipboardTasks = [...selectedSet].sort((x, y) => x - y).map((i) => project.tasks[i]);
+    clipboardTask = clipboardTasks[0];
+    notice(`已複製 ${clipboardTasks.length} 項任務。`);
+  } else if (selectedIndex >= 0) { clipboardTask = project.tasks[selectedIndex]; clipboardTasks = [clipboardTask]; notice(`已複製「${clipboardTask.name}」。`); }
   else notice("先點選一條任務。");
 });
 $("#tool-paste").addEventListener("click", () => {
   if (!clipboardTask) { notice("尚未複製任務。"); return; }
   const at = selectedIndex >= 0 ? selectedIndex + 1 : project.tasks.length;
-  project.tasks.splice(at, 0, cloneTask(clipboardTask));
-  selectedIndex = at; renumber(); render();
+  const copies = (clipboardTasks.length ? clipboardTasks : [clipboardTask]).map((t) => cloneTask(t));
+  project.tasks.splice(at, 0, ...copies);
+  selectedIndex = at;
+  selectedSet = new Set(copies.map((_, k) => at + k));
+  renumber(); render();
 });
 $("#tool-dup").addEventListener("click", () => {
   if (selectedIndex >= 0) duplicateTask(selectedIndex); else notice("先點選一條任務。");
