@@ -528,6 +528,9 @@ function applyColumns() {
       if (th.style.display !== "none") total += th.offsetWidth;
     });
     table.style.width = total ? `${total}px` : "";
+    // left pane follows table width: no blank area, gantt fills the rest
+    if (total) $("#split").style.setProperty("--table-w", `${total + 2}px`);
+    renderGantt();
   });
 }
 $("#column-toggles").innerHTML = COLUMNS.map(([key, label]) =>
@@ -646,8 +649,23 @@ for (const [from, to] of [[tableScroll, ganttScroll], [ganttScroll, tableScroll]
     syncing = true; to.scrollTop = from.scrollTop; syncing = false;
   });
 }
+function fitLeftPane() {
+  const table = $("#task-table");
+  let total = 0;
+  table.querySelectorAll("thead th").forEach((th) => {
+    if (th.style.display !== "none") total += th.offsetWidth;
+  });
+  if (total) {
+    table.style.width = `${total}px`;
+    $("#split").style.setProperty("--table-w", `${total + 2}px`);
+    renderGantt();
+  }
+}
+
 // draggable splitter
 const splitter = $("#splitter"), split = $("#split");
+splitter.title = "拖曳調整寬度，連點兩下自動貼齊表格";
+splitter.addEventListener("dblclick", fitLeftPane);
 splitter.addEventListener("pointerdown", (e) => {
   splitter.setPointerCapture(e.pointerId);
   const move = (ev) => {
@@ -658,6 +676,7 @@ splitter.addEventListener("pointerdown", (e) => {
   const up = () => {
     splitter.removeEventListener("pointermove", move);
     splitter.removeEventListener("pointerup", up);
+    renderGantt();
   };
   splitter.addEventListener("pointermove", move);
   splitter.addEventListener("pointerup", up);
