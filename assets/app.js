@@ -263,12 +263,12 @@ function renderGantt() {
           aria-label="${esc(t.name)} ${C.fmtDate(t.start)} 至 ${C.fmtDate(t.finish)}">
         <rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="6" ${t.color ? `style="fill:${t.color}"` : ""} class="bar status-${status} ${t.summary ? "bar-summary" : ""} ${isCrit ? "crit" : ""}"><title>${esc(t.name)} ${C.fmtDate(t.start)} → ${C.fmtDate(t.finish)}</title></rect>
         <rect x="${bx}" y="${by}" width="${bw * t.percent / 100}" height="${bh}" rx="6" class="bar-progress"/>
-        ${bw > 64 && !t.summary && barLabels.inside !== "none" ? `<circle cx="${bx + 11}" cy="${y + ROW_H / 2}" r="3.5" class="status-dot status-${status}"/><text x="${bx + 20}" y="${y + ROW_H / 2 + 4}" class="bar-label">${esc(barLabelText(t, barLabels.inside))}</text>` : ""}
+        ${bw > 64 && barLabels.inside !== "none" ? `<circle cx="${bx + 11}" cy="${y + ROW_H / 2}" r="3.5" class="status-dot status-${status}"/><text x="${bx + 20}" y="${y + ROW_H / 2 + 4}" class="bar-label">${esc(barLabelText(t, barLabels.inside))}</text>` : ""}
         <rect x="${bx + bw - 8}" y="${by}" width="8" height="${bh}" class="bar-handle"/>
       </g>`);
       const side = (pos, x, anchor, yy) => {
         const txt = barLabelText(t, barLabels[pos]);
-        if (txt && !t.summary) parts.push(
+        if (txt) parts.push(
           `<text x="${x}" y="${yy}" text-anchor="${anchor}" class="bar-side-label">${esc(txt)}</text>`);
       };
       side("right", bx + bw + 18, "start", y + ROW_H / 2 + 4);
