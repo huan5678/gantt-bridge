@@ -138,11 +138,13 @@ function renderGantt() {
   const svg = $("#gantt");
   const tasks = project.tasks;
   if (!tasks.length) { svg.innerHTML = ""; return; }
-  const px = fitPx || PX_PER_DAY[zoom];
   let min = new Date(Math.min(...tasks.map((t) => t.start)));
   let max = new Date(Math.max(...tasks.map((t) => t.finish)));
   min = C.addDays(min, -2); max = C.addDays(max, 3);
   const days = Math.max(7, C.diffDays(min, max));
+  // auto-fit: stretch to full container width when content is narrower
+  const containerW = $("#gantt-scroll").clientWidth || 800;
+  const px = fitPx || Math.max(PX_PER_DAY[zoom], (containerW - LABEL_W - 8) / days);
   const width = LABEL_W + days * px;
   const height = HEADER_H + (tasks.length + 1) * ROW_H + 8;
   const x = (d) => LABEL_W + C.diffDays(min, d) * px;
@@ -534,6 +536,12 @@ $("#critical-menu").addEventListener("click", () => {
   const box = $("#critical-toggle");
   box.checked = !box.checked;
   renderGantt();
+});
+
+let resizeTimer;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(renderGantt, 150);
 });
 
 // sync vertical scroll between table and gantt (MS Project split view)
