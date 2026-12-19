@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GanttBridge 甘特橋｜Microsoft Project 匯入匯出與甘特圖</title>
+<meta name="description" content="跨平台甘特圖工具：匯入 Microsoft Project XML、CSV、JSON，編輯任務與相依性，匯出 MS Project XML、Mermaid 與 SVG。">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>GanttBridge <span>甘特橋</span></h1>
+    <p>Microsoft Project 檔案跨平台匯入／匯出 · 甘特圖 · Mermaid</p>
+  </div>
+  <div class="toolbar">
+    <label class="btn primary">匯入檔案
+      <input id="file-input" type="file" hidden
+        accept=".xml,.csv,.json,.mpp,.mpt,.mpx">
+    </label>
+    <button id="sample-btn" class="btn">載入範例</button>
+    <button id="add-btn" class="btn">＋ 新增任務</button>
+    <span class="sep"></span>
+    <button data-export="xml" class="btn">匯出 MS Project XML</button>
+    <button data-export="mpx" class="btn">匯出 MPX</button>
+    <button data-export="csv" class="btn">CSV</button>
+    <button data-export="json" class="btn">JSON</button>
+    <button data-export="mermaid" class="btn">Mermaid</button>
+    <button data-export="svg" class="btn">SVG 圖</button>
+  </div>
+</header>
+
+<div id="drop-hint">把 Microsoft Project 檔案拖進來即可匯入：.mpp、.mpt、.mpx、XML（MSPDI），也支援 CSV／JSON。.mpp 在瀏覽器內以 MPXJ 解析，不上傳。</div>
+<div id="notice" role="status"></div>
+
+<main>
+  <section class="panel table-panel">
+    <div class="panel-head">
+      <input id="project-name" aria-label="專案名稱">
+      <span id="summary"></span>
+    </div>
+    <div class="table-scroll">
+      <table id="task-table">
+        <thead><tr>
+          <th>#</th><th>任務名稱</th><th>開始</th><th>完成</th><th>工期(天)</th>
+          <th>完成%</th><th>前置任務</th><th>資源</th><th>里程碑</th><th></th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="hint">前置任務格式：<code>2</code>、<code>2FS+3d</code>、<code>3SS</code>，多個以逗號分隔（FS/SS/FF/SF）。</p>
+  </section>
+
+  <section class="panel gantt-panel">
+    <div class="panel-head">
+      <h2>甘特圖</h2>
+      <div class="zoom">
+        <button data-zoom="day">日</button>
+        <button data-zoom="week" class="active">週</button>
+        <button data-zoom="month">月</button>
+        <label><input type="checkbox" id="critical-toggle" checked> 要徑</label>
+      </div>
+    </div>
+    <div id="gantt-scroll"><svg id="gantt" role="img" aria-label="甘特圖"></svg></div>
+    <p class="hint">可直接拖曳任務條移動日期，拖右緣調整工期。紅色為要徑（CPM 浮時為 0）。</p>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Mermaid 甘特圖碼</h2>
+      <button id="copy-mermaid" class="btn">複製</button>
+    </div>
+    <textarea id="mermaid-out" readonly rows="14" aria-label="Mermaid 甘特圖碼"></textarea>
+    <p class="hint">貼到支援 Mermaid 的文件（GitHub、Notion、Obsidian 等）即可呈現；相依性以 <code>after</code> 表達。</p>
+  </section>
+</main>
+
+<footer>
+  <p>檔案只在你的瀏覽器內處理，不會上傳。.mpp／.mpt／.mpx 以 MPXJ（LGPL-2.1）解析；匯出的 XML／MPX 可被 Microsoft Project 開啟並另存為 .mpp。</p>
+</footer>
+<script src="assets/core.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
