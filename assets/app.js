@@ -826,7 +826,9 @@ function deleteTask(i) {
   render();
 }
 document.addEventListener("keydown", (e) => {
-  const editing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "");
+  const ae = document.activeElement;
+  const editing = /TEXTAREA|SELECT/.test(ae?.tagName || "") ||
+    (ae?.tagName === "INPUT" && ["name", "resource", "predecessors"].includes(ae.dataset?.f));
   if (selectedIndex < 0 || !project.tasks[selectedIndex]) return;
   const mod = e.metaKey || e.ctrlKey;
   const textSelected = String(window.getSelection() || "").length > 0;
@@ -844,12 +846,16 @@ document.addEventListener("keydown", (e) => {
   } else if ((e.key === "Delete" || e.key === "Backspace") && !editing) {
     e.preventDefault();
     deleteTask(selectedIndex);
-  } else if (e.key === "ArrowDown" && !editing) {
+  } else if (e.key === "ArrowDown") {
+    e.preventDefault();
     selectedIndex = Math.min(project.tasks.length - 1, selectedIndex + 1);
-    renderTable();
-  } else if (e.key === "ArrowUp" && !editing) {
+    document.querySelectorAll("#task-table tbody tr[data-i]").forEach((r) =>
+      r.classList.toggle("selected", Number(r.dataset.i) === selectedIndex));
+  } else if (e.key === "ArrowUp") {
+    e.preventDefault();
     selectedIndex = Math.max(0, selectedIndex - 1);
-    renderTable();
+    document.querySelectorAll("#task-table tbody tr[data-i]").forEach((r) =>
+      r.classList.toggle("selected", Number(r.dataset.i) === selectedIndex));
   }
 });
 function showContextMenu(x, y, i) {
