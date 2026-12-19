@@ -1,0 +1,313 @@
+"use strict";
+const C = globalThis.GanttCore;
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+}[c]));
+
+const SAMPLE = {
+  name: "網站改版專案",
+  tasks: [
+    { id: 1, name: "規劃階段", start: "2026-12-21", finish: "2027-01-08", durationDays: 18, percent: 60, summary: true, outlineLevel: 1 },
+    { id: 2, name: "需求訪談", start: "2026-12-21", finish: "2026-12-25", durationDays: 4, percent: 100, resource: "PM", outlineLevel: 2 },
+    { id: 3, name: "規格確認", start: "2026-12-28", finish: "2027-01-08", durationDays: 11, percent: 40, predecessors: [{ id: 2, type: "FS", lagDays: 1 }], resource: "PM, 設計", outlineLevel: 2 },
+    { id: 4, name: "設計定稿", start: "2027-01-08", finish: "2027-01-08", durationDays: 0, percent: 0, predecessors: [{ id: 3, type: "FS", lagDays: 0 }], milestone: true, outlineLevel: 2 },
+    { id: 5, name: "開發階段", start: "2027-01-11", finish: "2027-02-19", durationDays: 39, percent: 0, summary: true, outlineLevel: 1 },
+    { id: 6, name: "前端開發", start: "2027-01-11", finish: "2027-02-05", durationDays: 25, percent: 0, predecessors: [{ id: 4, type: "FS", lagDays: 1 }], resource: "前端", outlineLevel: 2 },
+    { id: 7, name: "後端 API", start: "2027-01-11", finish: "2027-01-29", durationDays: 18, percent: 0, predecessors: [{ id: 4, type: "FS", lagDays: 1 }], resource: "後端", outlineLevel: 2 },
+    { id: 8, name: "整合測試", start: "2027-02-08", finish: "2027-02-19", durationDays: 11, percent: 0, predecessors: [{ id: 6, type: "FS", lagDays: 0 }, { id: 7, type: "FS", lagDays: 0 }], resource: "QA", outlineLevel: 2 },
+    { id: 9, name: "正式上線", start: "2027-02-22", finish: "2027-02-22", durationDays: 0, percent: 0, predecessors: [{ id: 8, type: "FS", lagDays: 1 }], milestone: true, outlineLevel: 1 },
+  ].map((t, i) => C.normalizeTask(t, i)),
+};
+
+let project = load() || structuredClone(SAMPLE);
+let zoom = "week";
+
+function load() {
+  try {
+    const raw = localStorage.getItem("gantt-bridge-project");
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    data.tasks = data.tasks.map((t, i) => C.normalizeTask(t, i));
+    return data;
+  } catch { return null; }
+}
+function save() {
+  localStorage.setItem("gantt-bridge-project", JSON.stringify(project, (k, v) =>
+    v instanceof Date ? v.toISOString() : v));
+}
+function notice(msg) {
+  $("#notice").textContent = msg;
+}
+
+function render() {
+  $("#project-name").value = project.name;
+  renderTable();
+  renderGantt();
+  $("#mermaid-out").value = C.toMermaid(project);
+  const tasks = project.tasks.filter((t) => !t.summary);
+  const done = tasks.length
+    ? Math.round(tasks.reduce((s, t) => s + t.percent, 0) / tasks.length) : 0;
+  $("#summary").textContent = `${project.tasks.length} 項任務 · 平均完成 ${done}%`;
+  save();
+}
+
+function renderTable() {
+  const tbody = $("#task-table tbody");
+  tbody.innerHTML = project.tasks.map((t, i) => `<tr data-i="${i}" class="${t.summary ? "summary" : ""}">
+    <td>${t.id}</td>
+    <td><input data-f="name" value="${esc(t.name)}" style="padding-left:${(t.outlineLevel - 1) * 16 + 6}px"></td>
+    <td><input data-f="start" type="date" value="${C.fmtDate(t.start)}"></td>
+    <td><input data-f="finish" type="date" value="${C.fmtDate(t.finish)}"></td>
+    <td><input data-f="durationDays" type="number" min="0" step="0.5" value="${t.durationDays}"></td>
+    <td><input data-f="percent" type="number" min="0" max="100" value="${Math.round(t.percent)}"></td>
+    <td><input data-f="predecessors" value="${esc(C.formatPredecessors(t.predecessors))}" placeholder="如 2FS+1d"></td>
+    <td><input data-f="resource" value="${esc(t.resource)}"></td>
+    <td><input data-f="milestone" type="checkbox" ${t.milestone ? "checked" : ""}></td>
+    <td><button class="del" title="刪除">✕</button></td>
+  </tr>`).join("");
+
+  tbody.querySelectorAll("tr").forEach((tr) => {
+    const i = Number(tr.dataset.i);
+    tr.querySelectorAll("input").forEach((input) => {
+      input.addEventListener("change", () => {
+        const t = project.tasks[i];
+        const f = input.dataset.f;
+        if (f === "name" || f === "resource") t[f] = input.value;
+        else if (f === "start") { t.start = C.parseDate(input.value) || t.start; t.finish = C.addDays(t.start, t.durationDays); }
+        else if (f === "finish") { t.finish = C.parseDate(input.value) || t.finish; t.durationDays = Math.max(0, C.diffDays(t.start, t.finish)); }
+        else if (f === "durationDays") { t.durationDays = Math.max(0, Number(input.value) || 0); t.finish = C.addDays(t.start, t.durationDays); t.milestone = t.durationDays === 0; }
+        else if (f === "percent") t.percent = Math.min(100, Math.max(0, Number(input.value) || 0));
+        else if (f === "predecessors") t.predecessors = C.parsePredecessors(input.value);
+        else if (f === "milestone") { t.milestone = input.checked; if (t.milestone) { t.durationDays = 0; t.finish = t.start; } }
+        render();
+      });
+    });
+    tr.querySelector(".del").addEventListener("click", () => {
+      project.tasks.splice(i, 1);
+      render();
+    });
+  });
+}
+
+const PX_PER_DAY = { day: 36, week: 14, month: 5 };
+const ROW_H = 34, LABEL_W = 220, HEADER_H = 44;
+
+function renderGantt() {
+  const svg = $("#gantt");
+  const tasks = project.tasks;
+  if (!tasks.length) { svg.innerHTML = ""; return; }
+  const px = PX_PER_DAY[zoom];
+  let min = new Date(Math.min(...tasks.map((t) => t.start)));
+  let max = new Date(Math.max(...tasks.map((t) => t.finish)));
+  min = C.addDays(min, -3); max = C.addDays(max, 5);
+  const days = Math.max(7, C.diffDays(min, max));
+  const width = LABEL_W + days * px;
+  const height = HEADER_H + tasks.length * ROW_H + 8;
+  const x = (d) => LABEL_W + C.diffDays(min, d) * px;
+  const { critical } = C.criticalPath(tasks);
+  const showCritical = $("#critical-toggle").checked;
+  const parts = [];
+
+  // header + weekend shading
+  for (let d = 0; d <= days; d++) {
+    const date = C.addDays(min, d);
+    const dx = LABEL_W + d * px;
+    if (date.getDay() === 0 || date.getDay() === 6) {
+      parts.push(`<rect x="${dx}" y="${HEADER_H}" width="${px}" height="${height - HEADER_H}" class="weekend"/>`);
+    }
+    const label =
+      zoom === "day" ? `${date.getMonth() + 1}/${date.getDate()}` :
+      zoom === "week" && date.getDay() === 1 ? `${date.getMonth() + 1}/${date.getDate()}` :
+      zoom === "month" && date.getDate() === 1 ? `${date.getFullYear()}/${date.getMonth() + 1}` : "";
+    if (label) {
+      parts.push(`<line x1="${dx}" y1="${HEADER_H}" x2="${dx}" y2="${height}" class="grid"/>`);
+      parts.push(`<text x="${dx + 3}" y="${HEADER_H - 12}" class="axis">${label}</text>`);
+    }
+  }
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  if (today >= min && today <= max) {
+    parts.push(`<line x1="${x(today)}" y1="${HEADER_H - 6}" x2="${x(today)}" y2="${height}" class="today"/>`);
+    parts.push(`<text x="${x(today) + 3}" y="${HEADER_H - 12}" class="today-label">今天</text>`);
+  }
+
+  const rowY = new Map();
+  tasks.forEach((t, i) => {
+    const y = HEADER_H + i * ROW_H;
+    rowY.set(t.id, y + ROW_H / 2);
+    parts.push(`<text x="${8 + (t.outlineLevel - 1) * 14}" y="${y + ROW_H / 2 + 4}" class="label ${t.summary ? "label-summary" : ""}">${esc(t.name)}</text>`);
+    parts.push(`<line x1="0" y1="${y + ROW_H}" x2="${width}" y2="${y + ROW_H}" class="row-line"/>`);
+    const isCrit = showCritical && critical.has(t.id) && !t.summary;
+    if (t.milestone) {
+      const cx = x(t.start), cy = y + ROW_H / 2, r = 8;
+      parts.push(`<polygon points="${cx},${cy - r} ${cx + r},${cy} ${cx},${cy + r} ${cx - r},${cy}" class="milestone ${isCrit ? "crit" : ""}" data-i="${i}"><title>${esc(t.name)} ${C.fmtDate(t.start)}</title></polygon>`);
+    } else {
+      const bx = x(t.start);
+      const bw = Math.max(4, C.diffDays(t.start, t.finish) * px);
+      const bh = t.summary ? 10 : 18;
+      const by = y + (ROW_H - bh) / 2;
+      parts.push(`<g class="bar-group" data-i="${i}">
+        <rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="4" class="bar ${t.summary ? "bar-summary" : ""} ${isCrit ? "crit" : ""}"><title>${esc(t.name)} ${C.fmtDate(t.start)} → ${C.fmtDate(t.finish)}</title></rect>
+        <rect x="${bx}" y="${by}" width="${bw * t.percent / 100}" height="${bh}" rx="4" class="bar-progress"/>
+        <rect x="${bx + bw - 8}" y="${by}" width="8" height="${bh}" class="bar-handle"/>
+      </g>`);
+      if (t.resource) {
+        parts.push(`<text x="${bx + bw + 6}" y="${y + ROW_H / 2 + 4}" class="resource">${esc(t.resource)}</text>`);
+      }
+    }
+  });
+
+  // dependency arrows
+  const byId = new Map(tasks.map((t) => [t.id, t]));
+  for (const t of tasks) {
+    for (const p of t.predecessors) {
+      const pred = byId.get(p.id);
+      if (!pred) continue;
+      const x1 = x(p.type === "SS" || p.type === "SF" ? pred.start : pred.finish);
+      const y1 = rowY.get(pred.id);
+      const x2 = x(p.type === "FF" || p.type === "SF" ? t.finish : t.start);
+      const y2 = rowY.get(t.id);
+      const midX = Math.max(x1 + 10, x2 - 10);
+      parts.push(`<path d="M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2 - 4} ${y2}" class="dep" marker-end="url(#arrow)"/>`);
+    }
+  }
+
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  svg.setAttribute("width", width);
+  svg.setAttribute("height", height);
+  svg.innerHTML = `<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6" class="arrow-head"/></marker></defs>` + parts.join("");
+  attachDrag(svg, px);
+}
+
+function attachDrag(svg, px) {
+  svg.querySelectorAll(".bar-group, .milestone").forEach((el) => {
+    el.addEventListener("pointerdown", (ev) => {
+      const i = Number(el.dataset.i);
+      const t = project.tasks[i];
+      if (t.summary) return;
+      const resizing = ev.target.classList.contains("bar-handle");
+      const startX = ev.clientX;
+      const origStart = new Date(t.start);
+      const origDuration = t.durationDays;
+      el.setPointerCapture(ev.pointerId);
+      const move = (e) => {
+        const deltaDays = Math.round((e.clientX - startX) / px);
+        if (resizing) {
+          t.durationDays = Math.max(0, origDuration + deltaDays);
+          t.finish = C.addDays(t.start, t.durationDays);
+          t.milestone = t.durationDays === 0;
+        } else {
+          t.start = C.addDays(origStart, deltaDays);
+          t.finish = C.addDays(t.start, t.durationDays);
+        }
+        renderGantt();
+      };
+      const up = () => {
+        el.removeEventListener("pointermove", move);
+        el.removeEventListener("pointerup", up);
+        render();
+      };
+      el.addEventListener("pointermove", move);
+      el.addEventListener("pointerup", up);
+    });
+  });
+}
+
+async function importFile(file) {
+  const ext = file.name.split(".").pop().toLowerCase();
+  if (ext === "mpp" || ext === "mpt" || ext === "mpx") {
+    try {
+      notice(`讀取 ${file.name} 中（MPXJ 解析引擎載入中）…`);
+      const bytes = new Int8Array(await file.arrayBuffer());
+      const mpxj = await import("../vendor/mpxj-web.js");
+      project = C.fromMpxjJson(JSON.parse(mpxj.open(bytes)));
+      notice(`已匯入 ${file.name}（${project.format.toUpperCase()}）：${project.tasks.length} 項任務。`);
+      render();
+    } catch (err) {
+      notice(`匯入失敗：${err.message}`);
+    }
+    return;
+  }
+  const text = await file.text();
+  try {
+    if (ext === "xml") project = C.parseMSPDI(text);
+    else if (ext === "csv") project = C.parseCSV(text);
+    else if (ext === "json") {
+      const data = JSON.parse(text);
+      project = { name: data.name || file.name, tasks: (data.tasks || []).map((t, i) => C.normalizeTask(t, i)) };
+    } else {
+      notice(`不支援的格式：.${ext}`);
+      return;
+    }
+    notice(`已匯入 ${file.name}：${project.tasks.length} 項任務。`);
+    render();
+  } catch (err) {
+    notice(`匯入失敗：${err.message}`);
+  }
+}
+
+function download(name, content, type = "text/plain") {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([content], { type }));
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+$("#file-input").addEventListener("change", (e) => {
+  if (e.target.files[0]) importFile(e.target.files[0]);
+  e.target.value = "";
+});
+document.addEventListener("dragover", (e) => { e.preventDefault(); document.body.classList.add("dragging"); });
+document.addEventListener("dragleave", () => document.body.classList.remove("dragging"));
+document.addEventListener("drop", (e) => {
+  e.preventDefault();
+  document.body.classList.remove("dragging");
+  if (e.dataTransfer.files[0]) importFile(e.dataTransfer.files[0]);
+});
+$("#sample-btn").addEventListener("click", () => { project = structuredClone(SAMPLE); notice("已載入範例專案。"); render(); });
+$("#add-btn").addEventListener("click", () => {
+  const id = Math.max(0, ...project.tasks.map((t) => t.id)) + 1;
+  const start = project.tasks.length
+    ? new Date(Math.max(...project.tasks.map((t) => t.finish))) : new Date();
+  project.tasks.push(C.normalizeTask(
+    { id, uid: id, name: "新任務", start: C.fmtDate(start), durationDays: 5 }, id));
+  render();
+});
+$("#project-name").addEventListener("change", (e) => { project.name = e.target.value; render(); });
+document.querySelectorAll("[data-zoom]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    zoom = btn.dataset.zoom;
+    document.querySelectorAll("[data-zoom]").forEach((b) => b.classList.toggle("active", b === btn));
+    renderGantt();
+  });
+});
+$("#critical-toggle").addEventListener("change", renderGantt);
+$("#copy-mermaid").addEventListener("click", async () => {
+  await navigator.clipboard.writeText($("#mermaid-out").value);
+  notice("Mermaid 碼已複製。");
+});
+document.querySelectorAll("[data-export]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const base = project.name.replace(/[\\/:*?"<>|]/g, "_") || "project";
+    const kind = btn.dataset.export;
+    if (kind === "xml") download(`${base}.xml`, C.toMSPDI(project), "application/xml");
+    else if (kind === "mpx") download(`${base}.mpx`, C.toMPX(project));
+    else if (kind === "csv") download(`${base}.csv`, C.toCSV(project), "text/csv");
+    else if (kind === "json") download(`${base}.json`, JSON.stringify(project, null, 2), "application/json");
+    else if (kind === "mermaid") download(`${base}.mmd`, C.toMermaid(project));
+    else if (kind === "svg") {
+      const svg = $("#gantt").cloneNode(true);
+      svg.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      const style = document.createElementNS("http://www.w3.org/2000/svg", "style");
+      style.textContent = [...document.styleSheets].flatMap((s) => {
+        try { return [...s.cssRules].map((r) => r.cssText); } catch { return []; }
+      }).join("\n");
+      svg.prepend(style);
+      download(`${base}.svg`, new XMLSerializer().serializeToString(svg), "image/svg+xml");
+    }
+    notice(`已匯出 ${kind.toUpperCase()}。`);
+  });
+});
+
+render();
