@@ -22,6 +22,7 @@ const SAMPLE = {
 
 let project = load() || structuredClone(SAMPLE);
 let zoom = "week";
+let fitPx = null; // px/day override when fitting whole project
 
 function load() {
   try {
@@ -137,10 +138,10 @@ function renderGantt() {
   const svg = $("#gantt");
   const tasks = project.tasks;
   if (!tasks.length) { svg.innerHTML = ""; return; }
-  const px = PX_PER_DAY[zoom];
+  const px = fitPx || PX_PER_DAY[zoom];
   let min = new Date(Math.min(...tasks.map((t) => t.start)));
   let max = new Date(Math.max(...tasks.map((t) => t.finish)));
-  min = C.addDays(min, -3); max = C.addDays(max, 5);
+  min = C.addDays(min, -2); max = C.addDays(max, 3);
   const days = Math.max(7, C.diffDays(min, max));
   const width = LABEL_W + days * px;
   const height = HEADER_H + (tasks.length + 1) * ROW_H + 8;
@@ -175,6 +176,21 @@ function renderGantt() {
     parts.push(`<text x="${x(today) + 3}" y="${HEADER_H - 12}" class="today-label">今天</text>`);
   }
 
+  // whole-project summary bar (0 -> complete) in the header band
+  {
+    const pStart = new Date(Math.min(...tasks.map((t) => t.start)));
+    const pFinish = new Date(Math.max(...tasks.map((t) => t.finish)));
+    const leaves = tasks.filter((t) => !t.summary);
+    const overall = leaves.length
+      ? Math.round(leaves.reduce((sum, t) => sum + t.percent * Math.max(t.durationDays, 1), 0) /
+          leaves.reduce((sum, t) => sum + Math.max(t.durationDays, 1), 0)) : 0;
+    const bx = x(pStart), bw = Math.max(6, C.diffDays(pStart, pFinish) * px);
+    parts.push(`<g class="project-summary">
+      <rect x="${bx}" y="${HEADER_H - 20}" width="${bw}" height="9" rx="4" class="project-bar"/>
+      <rect x="${bx}" y="${HEADER_H - 20}" width="${bw * overall / 100}" height="9" rx="4" class="project-bar-done"/>
+      <text x="${bx}" y="${HEADER_H - 24}" class="project-label">${esc(project.name)} ${C.fmtDate(pStart)} – ${C.fmtDate(pFinish)} · 整體 ${overall}%</text>
+    </g>`);
+  }
   const rowY = new Map();
   tasks.forEach((t, i) => {
     const y = HEADER_H + i * ROW_H;
@@ -350,8 +366,21 @@ document.addEventListener("drop", (e) => {
 });
 $("#sample-btn").addEventListener("click", () => { project = structuredClone(SAMPLE); notice("已載入範例專案。"); render(); });
 $("#project-name").addEventListener("change", (e) => { project.name = e.target.value; render(); });
+function fitProject() {
+  if (!project.tasks.length) return;
+  const min = new Date(Math.min(...project.tasks.map((t) => t.start)));
+  const max = new Date(Math.max(...project.tasks.map((t) => t.finish)));
+  const days = Math.max(7, C.diffDays(min, max) + 5);
+  const w = $("#gantt-scroll").clientWidth - 16;
+  fitPx = Math.max(0.6, w / days);
+  renderGantt();
+  $("#gantt-scroll").scrollLeft = 0;
+}
+$("#fit-btn").addEventListener("click", fitProject);
+$("#fit-menu").addEventListener("click", fitProject);
 document.querySelectorAll("[data-zoom]").forEach((btn) => {
   btn.addEventListener("click", () => {
+    fitPx = null;
     zoom = btn.dataset.zoom;
     document.querySelectorAll("[data-zoom]").forEach((b) => b.classList.toggle("active", b === btn));
     renderGantt();
