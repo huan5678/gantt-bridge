@@ -86,7 +86,7 @@ footer { padding: 0 24px 28px; color: var(--muted); font-size: 13px; }
 /* --- MS Project style split workspace: table left, gantt right --- */
 .workspace { padding: 12px 16px; }
 .split {
-  display: grid; grid-template-columns: var(--table-w, 620px) 8px 1fr;
+  display: grid; grid-template-columns: var(--table-w, 700px) 8px 1fr;
   border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
   height: min(68vh, 720px); min-height: 320px; background: #fff;
 }
@@ -101,10 +101,10 @@ footer { padding: 0 24px 28px; color: var(--muted); font-size: 13px; }
   border-bottom: 2px solid var(--border); white-space: nowrap;
 }
 #task-table tbody td { height: 34px; padding: 0 4px; vertical-align: middle; }
-#task-table .c-id { width: 34px; } #task-table .c-date { width: 118px; }
-#task-table .c-num { width: 56px; } #task-table .c-pred { width: 96px; }
-#task-table .c-res { width: 84px; } #task-table .c-ms { width: 30px; text-align: center; }
-#task-table .c-act { width: 104px; }
+#task-table .c-id { width: 32px; } #task-table .c-date { width: 112px; }
+#task-table .c-num { width: 52px; } #task-table .c-pred { width: 88px; }
+#task-table .c-res { width: 76px; } #task-table .c-ms { width: 28px; text-align: center; }
+#task-table .c-act { width: 96px; }
 #task-table td input { padding: 3px 4px; }
 #task-table td input[type="number"] { width: 100%; }
 tr.ghost td { color: var(--muted); cursor: pointer; background: #fbfdff; }
@@ -183,3 +183,5 @@ main { padding-top: 8px; }
 #gantt .bar-label { font-size: 12px; fill: #1e3a5f; pointer-events: none; }
 #gantt .bar-group:focus { outline: none; }
 #gantt .bar-group:focus .bar { stroke: var(--accent); stroke-width: 2; }
+
+#task-table th:nth-child(2), #task-table td:nth-child(2) { min-width: 150px; }
