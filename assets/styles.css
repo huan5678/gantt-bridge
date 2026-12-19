@@ -37,7 +37,7 @@ main { padding: 12px 24px 24px; display: grid; gap: 18px; }
   justify-content: space-between; margin-bottom: 12px;
 }
 .panel-head h2 { margin: 0; font-size: 19px; }
-#project-name { font: inherit; font-size: 19px; font-weight: 700; border: none; border-bottom: 2px solid var(--border); padding: 2px 4px; }
+#project-name { max-width: 90vw; font: inherit; font-size: 19px; font-weight: 700; border: none; border-bottom: 2px solid var(--border); padding: 2px 4px; }
 #summary { color: var(--muted); }
 .hint { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
 .table-scroll { overflow-x: auto; }
