@@ -23,6 +23,7 @@ const SAMPLE = {
 let project = load() || structuredClone(SAMPLE);
 let zoom = "week";
 let selectedIndex = -1;
+let selectedSet = new Set();
 let clipboardTask = null;
 let fitPx = null; // px/day override when fitting whole project
 function cal() {
@@ -93,10 +94,19 @@ function renderTable() {
   tbody.querySelectorAll("tr[data-i]").forEach((tr) => {
     const i = Number(tr.dataset.i);
     tr.addEventListener("click", (e) => {
-      selectedIndex = i;
+      if (e.shiftKey && selectedIndex >= 0) {
+        const [lo, hi] = [Math.min(selectedIndex, i), Math.max(selectedIndex, i)];
+        selectedSet = new Set(Array.from({ length: hi - lo + 1 }, (_, k) => lo + k));
+      } else if (e.metaKey || e.ctrlKey) {
+        selectedSet.has(i) ? selectedSet.delete(i) : selectedSet.add(i);
+        selectedIndex = i;
+      } else {
+        selectedIndex = i;
+        selectedSet = new Set([i]);
+      }
       if (!/INPUT|BUTTON|LABEL/.test(e.target.tagName)) tr.focus();
       tbody.querySelectorAll("tr[data-i]").forEach((r) =>
-        r.classList.toggle("selected", Number(r.dataset.i) === i));
+        r.classList.toggle("selected", selectedSet.has(Number(r.dataset.i))));
     });
     tr.addEventListener("contextmenu", (e) => {
       e.preventDefault();
@@ -844,6 +854,14 @@ function duplicateTask(i) {
   render();
 }
 function deleteTask(i) {
+  if (selectedSet.size > 1) {
+    project.tasks = project.tasks.filter((_, idx) => !selectedSet.has(idx));
+    selectedSet.clear();
+    selectedIndex = Math.min(i, project.tasks.length - 1);
+    renumber();
+    render();
+    return;
+  }
   project.tasks.splice(i, 1);
   selectedIndex = Math.min(i, project.tasks.length - 1);
   renumber();
