@@ -299,3 +299,5 @@ tr.selected .row-actions, tr:hover .row-actions { visibility: visible; }
   border-radius: 999px; background: #fff; cursor: pointer; }
 .task-tools button:hover { background: #eff6ff; }
 #tool-del:hover { background: #fef2f2; color: #b91c1c; }
+
+#gantt .arrow-head { fill: #64748b; }
