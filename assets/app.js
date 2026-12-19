@@ -64,8 +64,15 @@ function renderTable() {
     <td><input data-f="predecessors" value="${esc(C.formatPredecessors(t.predecessors))}" placeholder="如 2FS+1d"></td>
     <td><input data-f="resource" value="${esc(t.resource)}"></td>
     <td><input data-f="milestone" type="checkbox" ${t.milestone ? "checked" : ""}></td>
-    <td><button class="del" title="刪除">✕</button></td>
-  </tr>`).join("");
+    <td><span class="row-actions">
+      <button data-act="insert" title="在下方插入任務">＋</button>
+      <button data-act="indent" title="縮排（降一階）">→</button>
+      <button data-act="outdent" title="凸排（升一階）">←</button>
+      <button data-act="del" title="刪除">✕</button>
+    </span></td>
+  </tr>`).join("") + `<tr class="ghost" id="ghost-row">
+    <td></td><td colspan="9">＋ 新增任務（點這裡，或在任務名稱按 Enter）</td>
+  </tr>`;
 
   tbody.querySelectorAll("tr").forEach((tr) => {
     const i = Number(tr.dataset.i);
@@ -83,15 +90,47 @@ function renderTable() {
         render();
       });
     });
-    tr.querySelector(".del").addEventListener("click", () => {
-      project.tasks.splice(i, 1);
-      render();
+    tr.querySelectorAll("[data-act]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const t = project.tasks[i];
+        if (btn.dataset.act === "insert") addTaskAt(i + 1, t);
+        else if (btn.dataset.act === "indent") { t.outlineLevel = Math.min(5, t.outlineLevel + 1); render(); }
+        else if (btn.dataset.act === "outdent") { t.outlineLevel = Math.max(1, t.outlineLevel - 1); render(); }
+        else if (btn.dataset.act === "del") { project.tasks.splice(i, 1); render(); }
+      });
+    });
+    const nameInput = tr.querySelector('[data-f="name"]');
+    nameInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        project.tasks[i].name = nameInput.value;
+        addTaskAt(i + 1, project.tasks[i]);
+      } else if (e.key === "Tab" && !e.shiftKey && i === project.tasks.length - 1) {
+        e.preventDefault();
+        project.tasks[i].name = nameInput.value;
+        addTaskAt(i + 1, project.tasks[i]);
+      }
     });
   });
+  const ghost = $("#ghost-row");
+  if (ghost) ghost.addEventListener("click", () =>
+    addTaskAt(project.tasks.length, project.tasks[project.tasks.length - 1]));
+}
+
+function addTaskAt(index, after) {
+  const id = Math.max(0, ...project.tasks.map((t) => t.id)) + 1;
+  const start = after ? C.fmtDate(after.finish) : C.fmtDate(new Date());
+  project.tasks.splice(index, 0, C.normalizeTask({
+    id, uid: id, name: "新任務", start, durationDays: 5,
+    outlineLevel: after ? after.outlineLevel : 1,
+  }, id));
+  render();
+  const input = document.querySelector(`#task-table tbody tr[data-i="${index}"] [data-f="name"]`);
+  if (input) { input.focus(); input.select(); }
 }
 
 const PX_PER_DAY = { day: 36, week: 14, month: 5 };
-const ROW_H = 34, LABEL_W = 220, HEADER_H = 44;
+const ROW_H = 34, LABEL_W = 8, HEADER_H = 44;
 
 function renderGantt() {
   const svg = $("#gantt");
@@ -103,7 +142,7 @@ function renderGantt() {
   min = C.addDays(min, -3); max = C.addDays(max, 5);
   const days = Math.max(7, C.diffDays(min, max));
   const width = LABEL_W + days * px;
-  const height = HEADER_H + tasks.length * ROW_H + 8;
+  const height = HEADER_H + (tasks.length + 1) * ROW_H + 8;
   const x = (d) => LABEL_W + C.diffDays(min, d) * px;
   const { critical } = C.criticalPath(tasks);
   const showCritical = $("#critical-toggle").checked;
@@ -135,7 +174,6 @@ function renderGantt() {
   tasks.forEach((t, i) => {
     const y = HEADER_H + i * ROW_H;
     rowY.set(t.id, y + ROW_H / 2);
-    parts.push(`<text x="${8 + (t.outlineLevel - 1) * 14}" y="${y + ROW_H / 2 + 4}" class="label ${t.summary ? "label-summary" : ""}">${esc(t.name)}</text>`);
     parts.push(`<line x1="0" y1="${y + ROW_H}" x2="${width}" y2="${y + ROW_H}" class="row-line"/>`);
     const isCrit = showCritical && critical.has(t.id) && !t.summary;
     if (t.milestone) {
@@ -266,14 +304,6 @@ document.addEventListener("drop", (e) => {
   if (e.dataTransfer.files[0]) importFile(e.dataTransfer.files[0]);
 });
 $("#sample-btn").addEventListener("click", () => { project = structuredClone(SAMPLE); notice("已載入範例專案。"); render(); });
-$("#add-btn").addEventListener("click", () => {
-  const id = Math.max(0, ...project.tasks.map((t) => t.id)) + 1;
-  const start = project.tasks.length
-    ? new Date(Math.max(...project.tasks.map((t) => t.finish))) : new Date();
-  project.tasks.push(C.normalizeTask(
-    { id, uid: id, name: "新任務", start: C.fmtDate(start), durationDays: 5 }, id));
-  render();
-});
 $("#project-name").addEventListener("change", (e) => { project.name = e.target.value; render(); });
 document.querySelectorAll("[data-zoom]").forEach((btn) => {
   btn.addEventListener("click", () => {
@@ -308,6 +338,32 @@ document.querySelectorAll("[data-export]").forEach((btn) => {
     }
     notice(`已匯出 ${kind.toUpperCase()}。`);
   });
+});
+
+// sync vertical scroll between table and gantt (MS Project split view)
+const tableScroll = $("#table-scroll"), ganttScroll = $("#gantt-scroll");
+let syncing = false;
+for (const [from, to] of [[tableScroll, ganttScroll], [ganttScroll, tableScroll]]) {
+  from.addEventListener("scroll", () => {
+    if (syncing) return;
+    syncing = true; to.scrollTop = from.scrollTop; syncing = false;
+  });
+}
+// draggable splitter
+const splitter = $("#splitter"), split = $("#split");
+splitter.addEventListener("pointerdown", (e) => {
+  splitter.setPointerCapture(e.pointerId);
+  const move = (ev) => {
+    const rect = split.getBoundingClientRect();
+    const w = Math.min(rect.width - 220, Math.max(340, ev.clientX - rect.left));
+    split.style.setProperty("--table-w", `${w}px`);
+  };
+  const up = () => {
+    splitter.removeEventListener("pointermove", move);
+    splitter.removeEventListener("pointerup", up);
+  };
+  splitter.addEventListener("pointermove", move);
+  splitter.addEventListener("pointerup", up);
 });
 
 render();
