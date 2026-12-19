@@ -112,10 +112,10 @@ function renderTable() {
         if (f === "name" || f === "resource") t[f] = input.value;
         else if (f === "start") { t.start = C.parseDate(input.value) || t.start; t.finish = finishFrom(t.start, t.durationDays); }
         else if (f === "finish") { t.finish = C.parseDate(input.value) || t.finish; t.durationDays = durationFrom(t.start, t.finish); }
-        else if (f === "durationDays") { t.durationDays = Math.max(0, Number(input.value) || 0); t.finish = finishFrom(t.start, t.durationDays); t.milestone = t.durationDays === 0; }
+        else if (f === "durationDays") { t.durationDays = Math.max(0, Number(input.value) || 0); t.finish = finishFrom(t.start, t.durationDays);  }
         else if (f === "percent") t.percent = Math.min(100, Math.max(0, Number(input.value) || 0));
         else if (f === "predecessors") t.predecessors = C.parsePredecessors(input.value);
-        else if (f === "milestone") { t.milestone = input.checked; if (t.milestone) { t.durationDays = 0; t.finish = t.start; } }
+        else if (f === "milestone") { t.milestone = input.checked; }
         render();
       });
     });
@@ -312,7 +312,7 @@ function attachDrag(svg, px) {
         if (resizing) {
           t.durationDays = Math.max(0, origDuration + deltaDays);
           t.finish = finishFrom(t.start, t.durationDays);
-          t.milestone = t.durationDays === 0;
+          
         } else {
           t.start = C.addDays(origStart, deltaDays);
           t.finish = finishFrom(t.start, t.durationDays);
@@ -338,7 +338,7 @@ function attachDrag(svg, px) {
       else if (e.key === "ArrowRight") { t.start = C.addDays(t.start, step); t.finish = finishFrom(t.start, t.durationDays); }
       else if (e.key === "ArrowLeft") { t.start = C.addDays(t.start, -step); t.finish = finishFrom(t.start, t.durationDays); }
       else handled = false;
-      if (handled) { e.preventDefault(); t.milestone = t.durationDays === 0; render(); }
+      if (handled) { e.preventDefault();  render(); }
     });
   });
   // click empty timeline area: add task starting that day (shadcn-style)
