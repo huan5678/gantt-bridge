@@ -81,6 +81,8 @@ function renderTable() {
       <button data-act="indent" title="縮排（降一階）">→</button>
       <button data-act="outdent" title="凸排（升一階）">←</button>
       <button data-act="del" title="刪除">✕</button>
+      <label class="color-btn" title="自訂顏色" style="background:${t.color || "#93c5fd"}">
+        <input type="color" data-color value="${t.color || "#93c5fd"}"></label>
     </span></td>
   </tr>`).join("") + `<tr class="ghost" id="ghost-row">
     <td></td><td colspan="9">＋ 新增任務（點這裡，或在任務名稱按 Enter）</td>
@@ -101,6 +103,11 @@ function renderTable() {
         else if (f === "milestone") { t.milestone = input.checked; if (t.milestone) { t.durationDays = 0; t.finish = t.start; } }
         render();
       });
+    });
+    tr.querySelector("[data-color]")?.addEventListener("input", (e) => {
+      project.tasks[i].color = e.target.value;
+      renderGantt();
+      save();
     });
     tr.querySelectorAll("[data-act]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -223,7 +230,7 @@ function renderGantt() {
       const status = t.percent >= 100 ? "done" : t.percent > 0 ? "active" : "planned";
       parts.push(`<g class="bar-group" data-i="${i}" tabindex="0" role="button"
           aria-label="${esc(t.name)} ${C.fmtDate(t.start)} 至 ${C.fmtDate(t.finish)}">
-        <rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="6" class="bar status-${status} ${t.summary ? "bar-summary" : ""} ${isCrit ? "crit" : ""}"><title>${esc(t.name)} ${C.fmtDate(t.start)} → ${C.fmtDate(t.finish)}</title></rect>
+        <rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="6" ${t.color ? `style="fill:${t.color}"` : ""} class="bar status-${status} ${t.summary ? "bar-summary" : ""} ${isCrit ? "crit" : ""}"><title>${esc(t.name)} ${C.fmtDate(t.start)} → ${C.fmtDate(t.finish)}</title></rect>
         <rect x="${bx}" y="${by}" width="${bw * t.percent / 100}" height="${bh}" rx="6" class="bar-progress"/>
         ${bw > 64 && !t.summary && barLabels.inside !== "none" ? `<circle cx="${bx + 11}" cy="${y + ROW_H / 2}" r="3.5" class="status-dot status-${status}"/><text x="${bx + 20}" y="${y + ROW_H / 2 + 4}" class="bar-label">${esc(barLabelText(t, barLabels.inside))}</text>` : ""}
         <rect x="${bx + bw - 8}" y="${by}" width="8" height="${bh}" class="bar-handle"/>
