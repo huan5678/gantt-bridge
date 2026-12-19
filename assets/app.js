@@ -22,6 +22,8 @@ const SAMPLE = {
 
 let project = load() || structuredClone(SAMPLE);
 let zoom = "week";
+let selectedIndex = -1;
+let clipboardTask = null;
 let fitPx = null; // px/day override when fitting whole project
 function cal() {
   if (!project.calendar) project.calendar = { mode: "work", weekend: [0, 6], holidays: [] };
@@ -66,7 +68,7 @@ function render() {
 
 function renderTable() {
   const tbody = $("#task-table tbody");
-  tbody.innerHTML = project.tasks.map((t, i) => `<tr data-i="${i}" class="${t.summary ? "summary" : ""}">
+  tbody.innerHTML = project.tasks.map((t, i) => `<tr data-i="${i}" class="${t.summary ? "summary" : ""}${i === selectedIndex ? " selected" : ""}">
     <td>${t.id}</td>
     <td><input data-f="name" value="${esc(t.name)}" style="padding-left:${(t.outlineLevel - 1) * 16 + 6}px"></td>
     <td><input data-f="start" type="date" value="${C.fmtDate(t.start)}"></td>
@@ -90,6 +92,15 @@ function renderTable() {
 
   tbody.querySelectorAll("tr[data-i]").forEach((tr) => {
     const i = Number(tr.dataset.i);
+    tr.addEventListener("click", () => {
+      if (selectedIndex !== i) { selectedIndex = i; renderTable(); }
+    });
+    tr.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      selectedIndex = i;
+      renderTable();
+      showContextMenu(e.clientX, e.clientY, i);
+    });
     tr.querySelectorAll("input").forEach((input) => {
       input.addEventListener("change", () => {
         const t = project.tasks[i];
@@ -785,3 +796,76 @@ $("#print-go").addEventListener("click", () => {
   window.print();
   style.remove();
 });
+
+
+/* ---- UX: selection, keyboard, context menu ---- */
+function cloneTask(t) {
+  const id = Math.max(0, ...project.tasks.map((x) => x.id)) + 1;
+  const copy = C.normalizeTask({
+    ...t, id, uid: id, name: t.name + "（複本）",
+    start: C.fmtDate(t.start), finish: C.fmtDate(t.finish),
+    predecessors: t.predecessors.map((p) => ({ ...p })),
+  }, id);
+  copy.color = t.color;
+  return copy;
+}
+function duplicateTask(i) {
+  project.tasks.splice(i + 1, 0, cloneTask(project.tasks[i]));
+  selectedIndex = i + 1;
+  render();
+}
+function deleteTask(i) {
+  project.tasks.splice(i, 1);
+  selectedIndex = Math.min(i, project.tasks.length - 1);
+  render();
+}
+document.addEventListener("keydown", (e) => {
+  const editing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "");
+  if (selectedIndex < 0 || !project.tasks[selectedIndex]) return;
+  const mod = e.metaKey || e.ctrlKey;
+  if (mod && e.key.toLowerCase() === "c" && !editing) {
+    clipboardTask = project.tasks[selectedIndex];
+    notice(`已複製「${clipboardTask.name}」，Ctrl/⌘+V 貼上為新任務。`);
+  } else if (mod && e.key.toLowerCase() === "v" && !editing && clipboardTask) {
+    e.preventDefault();
+    project.tasks.splice(selectedIndex + 1, 0, cloneTask(clipboardTask));
+    selectedIndex += 1;
+    render();
+  } else if (mod && e.key.toLowerCase() === "d" && !editing) {
+    e.preventDefault();
+    duplicateTask(selectedIndex);
+  } else if ((e.key === "Delete" || e.key === "Backspace") && !editing) {
+    e.preventDefault();
+    deleteTask(selectedIndex);
+  } else if (e.key === "ArrowDown" && !editing) {
+    selectedIndex = Math.min(project.tasks.length - 1, selectedIndex + 1);
+    renderTable();
+  } else if (e.key === "ArrowUp" && !editing) {
+    selectedIndex = Math.max(0, selectedIndex - 1);
+    renderTable();
+  }
+});
+function showContextMenu(x, y, i) {
+  document.querySelector(".context-menu")?.remove();
+  const menu = document.createElement("div");
+  menu.className = "context-menu";
+  menu.style.left = `${x}px`;
+  menu.style.top = `${y}px`;
+  const items = [
+    ["複製任務 Ctrl/⌘+C", () => { clipboardTask = project.tasks[i]; }],
+    ["貼上為新任務 Ctrl/⌘+V", () => { if (clipboardTask) { project.tasks.splice(i + 1, 0, cloneTask(clipboardTask)); selectedIndex = i + 1; render(); } }],
+    ["複製一份 Ctrl/⌘+D", () => duplicateTask(i)],
+    ["在下方插入任務", () => addTaskAt(i + 1, project.tasks[i])],
+    ["縮排 →", () => { project.tasks[i].outlineLevel = Math.min(5, project.tasks[i].outlineLevel + 1); render(); }],
+    ["凸排 ←", () => { project.tasks[i].outlineLevel = Math.max(1, project.tasks[i].outlineLevel - 1); render(); }],
+    ["刪除任務 Delete", () => deleteTask(i)],
+  ];
+  for (const [label, fn] of items) {
+    const btn = document.createElement("button");
+    btn.textContent = label;
+    btn.addEventListener("click", () => { menu.remove(); fn(); });
+    menu.appendChild(btn);
+  }
+  document.body.appendChild(menu);
+  setTimeout(() => document.addEventListener("click", () => menu.remove(), { once: true }), 0);
+}
