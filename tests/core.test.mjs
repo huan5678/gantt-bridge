@@ -76,3 +76,13 @@ assert.ok(mpx.includes("60,ID,Name,Duration,Start,Finish"));
 assert.ok(mpx.includes("70,2,開發,10d"));
 assert.ok(mpx.includes("75,1,1.00"));
 console.log("mpxj adapter + mpx export tests passed");
+
+// working calendar
+const cal = { mode: "work", weekend: [0, 6], holidays: ["2026-12-25"] };
+const fri = C.parseDate("2026-12-18"); // Friday
+assert.equal(C.fmtDate(C.addWorkDays(fri, 1, cal)), "2026-12-21"); // skip weekend -> Monday
+assert.equal(C.fmtDate(C.addWorkDays(C.parseDate("2026-12-24"), 1, cal)), "2026-12-28"); // holiday+weekend
+assert.equal(C.workDaysBetween(fri, C.parseDate("2026-12-21"), cal), 1);
+assert.equal(C.fmtDate(C.addWorkDays(fri, 3, { mode: "calendar" })), "2026-12-21");
+assert.equal(C.isWorkDay(C.parseDate("2026-12-25"), cal), false);
+console.log("calendar tests passed");
