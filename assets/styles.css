@@ -208,3 +208,9 @@ main { padding-top: 8px; }
 
 .menu-list { min-width: 300px; }
 .menu-item > span:first-child { white-space: nowrap; }
+
+.weekend-row { display: flex; gap: 8px; padding: 4px 12px; flex-wrap: wrap; }
+.weekend-row label { display: flex; align-items: center; gap: 3px; font-size: 13.5px; cursor: pointer; }
+.weekend-row input { accent-color: var(--accent); }
+#holidays-input { width: 100%; box-sizing: border-box; font: inherit; font-size: 13px;
+  border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
