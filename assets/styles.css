@@ -287,3 +287,6 @@ tr.selected .row-actions, tr:hover .row-actions { visibility: visible; }
 
 #task-table th:last-child, #task-table td:last-child { width: 190px; min-width: 190px; }
 .row-actions { white-space: nowrap; }
+
+#task-table th, #task-table td { border-right: 1px solid var(--border); }
+#task-table th:last-child, #task-table td:last-child { border-right: 0; }
