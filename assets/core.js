@@ -401,6 +401,28 @@ function mpxjDurationDays(d) {
     default: return v; // DAYS / ELAPSED_DAYS
   }
 }
+function calendarFromMpxj(data) {
+  const cals = data.calendars || [];
+  if (!cals.length) return undefined;
+  const uid = data.project && data.project.calendarUid;
+  const cal = cals.find((c) => c.uid === uid) || cals.find((c) => !c.parent) || cals[0];
+  const dayIdx = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
+  const weekend = (cal.week || []).filter((d) => !d.working)
+    .map((d) => dayIdx[d.day]).filter((d) => d != null);
+  const holidays = [], extraWorkdays = [];
+  const expand = (from, to, list) => {
+    let d = parseDate(String(from).slice(0, 10));
+    const end = parseDate(String(to).slice(0, 10));
+    if (!d || !end) return;
+    for (let i = 0; i < 3660 && d <= end; i++) { list.push(fmtDate(d)); d = addDays(d, 1); }
+  };
+  for (const e of cal.exceptions || []) {
+    expand(e.from, e.to, e.working ? extraWorkdays : holidays);
+  }
+  return { mode: "work", weekend, holidays, extraWorkdays,
+           name: cal.name || "", source: "mpp" };
+}
+
 function fromMpxjJson(data) {
   if (!data || data.ok !== true) {
     const code = data && data.error;
@@ -430,7 +452,8 @@ function fromMpxjJson(data) {
                      lagDays: mpxjDurationDays(r.lag) || 0 })),
   }, i));
   return { name: (data.project && data.project.title) || "Microsoft Project 專案",
-           format: data.format || "", tasks };
+           format: data.format || "", tasks,
+           calendar: calendarFromMpxj(data) };
 }
 
 /* ---- MPX (Microsoft Project Exchange) export ---- */
@@ -479,6 +502,7 @@ if (typeof globalThis !== "undefined") globalThis.GanttCore = GanttCore;
 // calendar: { mode: "work"|"calendar", weekend: [0,6] (0=Sun), holidays: ["2026-01-01"] }
 function isWorkDay(date, cal) {
   if (!cal || cal.mode === "calendar") return true;
+  if ((cal.extraWorkdays || []).includes(fmtDate(date))) return true;
   const weekend = cal.weekend || [0, 6];
   if (weekend.includes(date.getDay())) return false;
   return !(cal.holidays || []).includes(fmtDate(date));
