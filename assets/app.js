@@ -201,7 +201,7 @@ function renderGantt() {
     parts.push(`<g class="project-summary">
       <rect x="${bx}" y="38" width="${bw}" height="9" rx="4" class="project-bar"/>
       <rect x="${bx}" y="38" width="${bw * overall / 100}" height="9" rx="4" class="project-bar-done"/>
-      <text x="${bx}" y="32" class="project-label">${esc(project.name)} ${C.fmtDate(pStart)} – ${C.fmtDate(pFinish)} · 整體 ${overall}%</text>
+      <text x="${bx}" y="32" class="project-label">${esc(project.name)} ${C.fmtDate(pStart)} – ${C.fmtDate(pFinish)}</text>
     </g>`);
   }
   const rowY = new Map();
