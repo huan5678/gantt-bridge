@@ -264,3 +264,5 @@ main { padding-top: 8px; }
 .color-btn input { opacity: 0; width: 100%; height: 100%; cursor: pointer; padding: 0; border: 0; }
 
 .zoom #fit-btn.active { background: var(--accent); color: #fff; }
+
+#task-table tbody td { height: var(--row-h, 34px); box-sizing: border-box; }
