@@ -281,10 +281,9 @@ function renderGantt() {
       const x2 = x(p.type === "FF" || p.type === "SF" ? t.finish : t.start);
       const y2 = rowY.get(t.id);
       // route around side labels: down from predecessor, across above successor row, arrow into bar top
-      const vx = x1 + 12;
-      const entryX = x2 + 14;
+      const entryX = Math.max(x2 + 10, x1 + 2);
       const laneY = y2 - ROW_H / 2 + 2;
-      depParts.push(`<path d="M ${x1} ${y1} L ${vx} ${y1} L ${vx} ${laneY} L ${entryX} ${laneY} L ${entryX} ${y2 - 10}" class="dep" marker-end="url(#arrow)"/>`);
+      depParts.push(`<path d="M ${x1} ${y1 + 9} L ${x1} ${laneY} L ${entryX} ${laneY} L ${entryX} ${y2 - 10}" class="dep" marker-end="url(#arrow)"/>`);
     }
   }
 
