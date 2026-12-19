@@ -86,3 +86,22 @@ assert.equal(C.workDaysBetween(fri, C.parseDate("2026-12-21"), cal), 1);
 assert.equal(C.fmtDate(C.addWorkDays(fri, 3, { mode: "calendar" })), "2026-12-21");
 assert.equal(C.isWorkDay(C.parseDate("2026-12-25"), cal), false);
 console.log("calendar tests passed");
+
+// mpp calendar mapping
+const withCal = C.fromMpxjJson({ ok: true, format: "mpp14",
+  project: { title: "P", calendarUid: 2 },
+  tasks: [{ uid: 1, id: 1, name: "A", start: "2026-12-21T08:00", finish: "2026-12-25T17:00",
+            duration: { value: 5, unit: "DAYS" }, level: 1, predecessors: [] }],
+  calendars: [{ uid: 2, name: "標準", parent: null,
+    week: [{day:"mon",working:true},{day:"tue",working:true},{day:"wed",working:true},
+           {day:"thu",working:true},{day:"fri",working:true},{day:"sat",working:false},{day:"sun",working:false}],
+    exceptions: [
+      { name: "元旦", from: "2027-01-01", to: "2027-01-01", working: false },
+      { name: "補班", from: "2027-01-02", to: "2027-01-02", working: true },
+    ] }],
+});
+assert.deepEqual(withCal.calendar.weekend, [6, 0]);
+assert.deepEqual(withCal.calendar.holidays, ["2027-01-01"]);
+assert.deepEqual(withCal.calendar.extraWorkdays, ["2027-01-02"]);
+assert.equal(C.isWorkDay(C.parseDate("2027-01-02"), withCal.calendar), true); // Saturday makeup day
+console.log("mpp calendar tests passed");
