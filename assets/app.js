@@ -194,12 +194,18 @@ function renderGantt() {
           aria-label="${esc(t.name)} ${C.fmtDate(t.start)} 至 ${C.fmtDate(t.finish)}">
         <rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="6" class="bar status-${status} ${t.summary ? "bar-summary" : ""} ${isCrit ? "crit" : ""}"><title>${esc(t.name)} ${C.fmtDate(t.start)} → ${C.fmtDate(t.finish)}</title></rect>
         <rect x="${bx}" y="${by}" width="${bw * t.percent / 100}" height="${bh}" rx="6" class="bar-progress"/>
-        ${bw > 64 && !t.summary ? `<circle cx="${bx + 11}" cy="${y + ROW_H / 2}" r="3.5" class="status-dot status-${status}"/><text x="${bx + 20}" y="${y + ROW_H / 2 + 4}" class="bar-label">${esc(t.name)}</text>` : ""}
+        ${bw > 64 && !t.summary && barLabels.inside !== "none" ? `<circle cx="${bx + 11}" cy="${y + ROW_H / 2}" r="3.5" class="status-dot status-${status}"/><text x="${bx + 20}" y="${y + ROW_H / 2 + 4}" class="bar-label">${esc(barLabelText(t, barLabels.inside))}</text>` : ""}
         <rect x="${bx + bw - 8}" y="${by}" width="8" height="${bh}" class="bar-handle"/>
       </g>`);
-      if (t.resource) {
-        parts.push(`<text x="${bx + bw + 6}" y="${y + ROW_H / 2 + 4}" class="resource">${esc(t.resource)}</text>`);
-      }
+      const side = (pos, x, anchor, yy) => {
+        const txt = barLabelText(t, barLabels[pos]);
+        if (txt && !t.summary) parts.push(
+          `<text x="${x}" y="${yy}" text-anchor="${anchor}" class="bar-side-label">${esc(txt)}</text>`);
+      };
+      side("right", bx + bw + 6, "start", y + ROW_H / 2 + 4);
+      side("left", bx - 6, "end", y + ROW_H / 2 + 4);
+      side("above", bx, "start", y + 10);
+      side("below", bx, "start", y + ROW_H - 3);
     }
   });
 
@@ -376,6 +382,35 @@ document.querySelectorAll("[data-export]").forEach((btn) => {
       download(`${base}.svg`, new XMLSerializer().serializeToString(svg), "image/svg+xml");
     }
     notice(`已匯出 ${kind.toUpperCase()}。`);
+  });
+});
+
+// bar label positions (persisted): inside/left/right/above/below
+const LABEL_FIELDS = [["none","不顯示"],["name","任務名稱"],["resource","資源"],
+  ["dates","開始–完成"],["percent","完成%"],["duration","工期"]];
+let barLabels = { inside: "name", right: "resource", left: "none", above: "none", below: "none",
+  ...JSON.parse(localStorage.getItem("gantt-bridge-bar-labels") || "{}") };
+function barLabelText(t, field) {
+  switch (field) {
+    case "name": return t.name;
+    case "resource": return t.resource || "";
+    case "dates": return `${C.fmtDate(t.start)} – ${C.fmtDate(t.finish)}`;
+    case "percent": return `${Math.round(t.percent)}%`;
+    case "duration": return `${t.durationDays} 天`;
+    default: return "";
+  }
+}
+$("#bar-label-settings").innerHTML =
+  [["inside","條內"],["left","左側"],["right","右側"],["above","上方"],["below","下方"]]
+  .map(([pos, label]) => `<label class="menu-item col-toggle"><span>${label}</span>
+    <select data-bar-label="${pos}">${LABEL_FIELDS.map(([v, l]) =>
+      `<option value="${v}" ${barLabels[pos] === v ? "selected" : ""}>${l}</option>`).join("")}
+    </select></label>`).join("");
+document.querySelectorAll("[data-bar-label]").forEach((sel) => {
+  sel.addEventListener("change", () => {
+    barLabels[sel.dataset.barLabel] = sel.value;
+    localStorage.setItem("gantt-bridge-bar-labels", JSON.stringify(barLabels));
+    renderGantt();
   });
 });
 
