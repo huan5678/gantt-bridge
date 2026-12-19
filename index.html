@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GanttBridge 甘特橋｜Microsoft Project 匯入匯出與甘特圖</title>
 <meta name="description" content="跨平台甘特圖工具：匯入 Microsoft Project XML、CSV、JSON，編輯任務與相依性，匯出 MS Project XML、Mermaid 與 SVG。">
-<link rel="stylesheet" href="assets/styles.css?v=1797664660">
+<link rel="stylesheet" href="assets/styles.css?v=1797664839">
 </head>
 <body>
 <header class="appbar">
@@ -110,7 +110,30 @@
 <footer>
   <p>檔案只在你的瀏覽器內處理，不會上傳。.mpp／.mpt／.mpx 以 MPXJ（LGPL-2.1）解析；匯出的 XML／MPX 可被 Microsoft Project 開啟並另存為 .mpp。</p>
 </footer>
-<script src="assets/core.js?v=1797664660"></script>
-<script src="assets/app.js?v=1797664660"></script>
+<script src="assets/core.js?v=1797664839"></script>
+<script src="assets/app.js?v=1797664839"></script>
+<div id="print-modal" hidden>
+    <div class="print-dialog">
+      <div class="print-head"><strong>列印預覽／PDF</strong>
+        <button id="print-close" aria-label="關閉">✕</button></div>
+      <div class="print-controls">
+        <label>範圍 <select id="print-scope">
+          <option value="both">左側表格＋右側甘特圖</option>
+          <option value="table">只列印左側表格</option>
+          <option value="gantt">只列印右側甘特圖</option></select></label>
+        <label>紙張 <select id="print-paper">
+          <option value="A4">A4</option><option value="A3">A3</option>
+          <option value="Letter">Letter</option></select></label>
+        <label>方向 <select id="print-orient">
+          <option value="landscape">橫向</option><option value="portrait">直向</option></select></label>
+        <label>頁寬 <input id="print-wide" type="number" min="1" max="10" value="1"></label>
+        <label>頁高 <input id="print-tall" type="number" min="0" max="10" value="0" title="0 = 不限"></label>
+        <span class="hint">頁高 0 = 不限，依內容自動分頁</span>
+        <button id="print-go" class="primary">列印／另存 PDF</button>
+      </div>
+      <div id="print-preview-wrap"><div id="print-preview"></div></div>
+    </div>
+  </div>
+  <div id="print-area"></div>
 </body>
 </html>
