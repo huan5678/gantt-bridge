@@ -270,3 +270,17 @@ main { padding-top: 8px; }
 #gantt .bar-side-label, #gantt .bar-label, #gantt .project-label {
   paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round;
 }
+
+#task-table tbody tr.selected td { background: #dbeafe !important; }
+.row-actions { visibility: hidden; display: inline-flex; gap: 4px; align-items: center; }
+tr.selected .row-actions, tr:hover .row-actions { visibility: visible; }
+.row-actions button { width: 28px; height: 28px; font-size: 15px; border: 1px solid var(--border);
+  border-radius: 7px; background: #fff; cursor: pointer; }
+.row-actions button:hover { background: #eff6ff; }
+.color-btn { width: 24px !important; height: 24px !important; border-radius: 7px !important; }
+.context-menu { position: fixed; z-index: 200; background: #fff; border: 1px solid var(--border);
+  border-radius: 10px; box-shadow: 0 12px 32px rgba(15,23,42,.22); padding: 6px; min-width: 210px; }
+.context-menu button { display: block; width: 100%; text-align: left; padding: 8px 12px;
+  border: 0; background: none; font: inherit; font-size: 14px; border-radius: 7px; cursor: pointer; }
+.context-menu button:hover { background: #eff6ff; }
+#gantt .bar-side-label { stroke-width: 5px; }
