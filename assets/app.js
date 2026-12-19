@@ -707,8 +707,13 @@ document.querySelectorAll(".menu").forEach((menu) => {
     document.querySelectorAll(".menu.open").forEach((m) => m.classList.remove("open"));
     if (!wasOpen) menu.classList.add("open");
   });
-  menu.querySelector(".menu-list").addEventListener("click", () =>
-    menu.classList.remove("open"));
+  menu.querySelector(".menu-list").addEventListener("click", (e) => {
+    if (/SELECT|INPUT|TEXTAREA|LABEL|OPTION/.test(e.target.tagName)) {
+      e.stopPropagation();
+      return;
+    }
+    menu.classList.remove("open");
+  });
 });
 document.addEventListener("click", () =>
   document.querySelectorAll(".menu.open").forEach((m) => m.classList.remove("open")));
