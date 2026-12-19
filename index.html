@@ -8,35 +8,56 @@
 <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body>
-<header>
-  <div class="brand">
-    <h1>GanttBridge <span>甘特橋</span></h1>
-    <p>Microsoft Project 檔案跨平台匯入／匯出 · 甘特圖 · Mermaid</p>
-  </div>
-  <div class="toolbar">
-    <label class="btn primary">匯入檔案
-      <input id="file-input" type="file" hidden
-        accept=".xml,.csv,.json,.mpp,.mpt,.mpx">
-    </label>
-    <button id="sample-btn" class="btn">載入範例</button>
-    <span class="sep"></span>
-    <button data-export="xml" class="btn">匯出 MS Project XML</button>
-    <button data-export="mpx" class="btn">匯出 MPX</button>
-    <button data-export="csv" class="btn">CSV</button>
-    <button data-export="json" class="btn">JSON</button>
-    <button data-export="mermaid" class="btn">Mermaid</button>
-    <button data-export="svg" class="btn">SVG 圖</button>
-  </div>
+<header class="appbar">
+  <div class="brand"><span class="logo">G</span><h1>GanttBridge 甘特橋</h1></div>
+  <nav class="menubar" aria-label="主選單">
+    <div class="menu">
+      <button class="menu-btn" aria-haspopup="true">檔案</button>
+      <div class="menu-list">
+        <label class="menu-item">匯入檔案…<span class="menu-note">.mpp / .mpx / XML / CSV / JSON</span>
+          <input id="file-input" type="file" hidden accept=".xml,.csv,.json,.mpp,.mpt,.mpx">
+        </label>
+        <button class="menu-item" id="sample-btn">載入範例專案</button>
+      </div>
+    </div>
+    <div class="menu">
+      <button class="menu-btn" aria-haspopup="true">匯出</button>
+      <div class="menu-list">
+        <button class="menu-item" data-export="xml">Microsoft Project XML<span class="menu-note">.xml</span></button>
+        <button class="menu-item" data-export="mpx">MPX 交換格式<span class="menu-note">.mpx</span></button>
+        <button class="menu-item" data-export="csv">CSV 表格<span class="menu-note">.csv</span></button>
+        <button class="menu-item" data-export="json">JSON<span class="menu-note">.json</span></button>
+        <button class="menu-item" data-export="mermaid">Mermaid 甘特圖碼<span class="menu-note">.mmd</span></button>
+        <button class="menu-item" data-export="svg">SVG 圖片<span class="menu-note">.svg</span></button>
+      </div>
+    </div>
+    <div class="menu">
+      <button class="menu-btn" aria-haspopup="true">檢視</button>
+      <div class="menu-list">
+        <button class="menu-item" data-zoom-menu="day">時間軸：日</button>
+        <button class="menu-item" data-zoom-menu="week">時間軸：週</button>
+        <button class="menu-item" data-zoom-menu="month">時間軸：月</button>
+        <button class="menu-item" id="critical-menu">要徑標示：開／關</button>
+      </div>
+    </div>
+    <div class="menu">
+      <button class="menu-btn" aria-haspopup="true">說明</button>
+      <div class="menu-list wide">
+        <p>拖放 Microsoft Project 檔案（.mpp、.mpt、.mpx、XML）即可匯入，在瀏覽器內解析、不上傳。</p>
+        <p>左側表格編輯任務，右側甘特圖同步顯示；表格下方點「＋ 新增任務」或按 Enter 新增列。</p>
+        <p>匯出 XML／MPX 後可用 Microsoft Project 開啟並另存為 .mpp。</p>
+      </div>
+    </div>
+  </nav>
+  <div class="appbar-right"><span id="summary"></span></div>
 </header>
 
-<div id="drop-hint">把 Microsoft Project 檔案拖進來即可匯入：.mpp、.mpt、.mpx、XML（MSPDI），也支援 CSV／JSON。.mpp 在瀏覽器內以 MPXJ 解析，不上傳。</div>
 <div id="notice" role="status"></div>
 
 <main>
   <section class="panel workspace">
     <div class="panel-head">
       <input id="project-name" aria-label="專案名稱">
-      <span id="summary"></span>
       <div class="zoom">
         <button data-zoom="day">日</button>
         <button data-zoom="week" class="active">週</button>
