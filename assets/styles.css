@@ -290,3 +290,6 @@ tr.selected .row-actions, tr:hover .row-actions { visibility: visible; }
 
 #task-table th, #task-table td { border-right: 1px solid var(--border); }
 #task-table th:last-child, #task-table td:last-child { border-right: 0; }
+
+#task-table tbody tr:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
+#task-table tbody tr { cursor: pointer; }
