@@ -25,6 +25,28 @@ let zoom = "week";
 let selectedIndex = -1;
 let selectedSet = new Set();
 let clipboardTask = null;
+window.addEventListener("error", (e) => {
+  const n = document.querySelector("#notice");
+  if (n) n.textContent = "錯誤：" + e.message;
+});
+document.addEventListener("DOMContentLoaded", () => {});
+$("#tool-copy").addEventListener("click", () => {
+  if (selectedIndex >= 0) { clipboardTask = project.tasks[selectedIndex]; notice(`已複製「${clipboardTask.name}」。`); }
+  else notice("先點選一條任務。");
+});
+$("#tool-paste").addEventListener("click", () => {
+  if (!clipboardTask) { notice("尚未複製任務。"); return; }
+  const at = selectedIndex >= 0 ? selectedIndex + 1 : project.tasks.length;
+  project.tasks.splice(at, 0, cloneTask(clipboardTask));
+  selectedIndex = at; renumber(); render();
+});
+$("#tool-dup").addEventListener("click", () => {
+  if (selectedIndex >= 0) duplicateTask(selectedIndex); else notice("先點選一條任務。");
+});
+$("#tool-del").addEventListener("click", () => {
+  if (selectedIndex >= 0) deleteTask(selectedIndex); else notice("先點選一條任務。");
+});
+
 let fitPx = null; // px/day override when fitting whole project
 function cal() {
   if (!project.calendar) project.calendar = { mode: "work", weekend: [0, 6], holidays: [] };
@@ -926,19 +948,3 @@ function showContextMenu(x, y, i) {
   setTimeout(() => document.addEventListener("click", () => menu.remove(), { once: true }), 0);
 }
 
-$("#tool-copy").addEventListener("click", () => {
-  if (selectedIndex >= 0) { clipboardTask = project.tasks[selectedIndex]; notice(`已複製「${clipboardTask.name}」。`); }
-  else notice("先點選一條任務。");
-});
-$("#tool-paste").addEventListener("click", () => {
-  if (!clipboardTask) { notice("尚未複製任務。"); return; }
-  const at = selectedIndex >= 0 ? selectedIndex + 1 : project.tasks.length;
-  project.tasks.splice(at, 0, cloneTask(clipboardTask));
-  selectedIndex = at; renumber(); render();
-});
-$("#tool-dup").addEventListener("click", () => {
-  if (selectedIndex >= 0) duplicateTask(selectedIndex); else notice("先點選一條任務。");
-});
-$("#tool-del").addEventListener("click", () => {
-  if (selectedIndex >= 0) deleteTask(selectedIndex); else notice("先點選一條任務。");
-});
