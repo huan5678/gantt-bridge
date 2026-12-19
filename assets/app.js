@@ -443,6 +443,38 @@ document.querySelectorAll("[data-bar-label]").forEach((sel) => {
   });
 });
 
+// resizable table columns (persisted)
+let colWidths = JSON.parse(localStorage.getItem("gantt-bridge-col-widths") || "{}");
+document.querySelectorAll("#task-table thead th").forEach((th, idx) => {
+  if (colWidths[idx]) th.style.width = `${colWidths[idx]}px`;
+  const handle = document.createElement("span");
+  handle.className = "col-resizer";
+  handle.title = "拖曳調整欄寬";
+  th.appendChild(handle);
+  handle.addEventListener("pointerdown", (e) => {
+    e.preventDefault(); e.stopPropagation();
+    handle.setPointerCapture(e.pointerId);
+    const startX = e.clientX, startW = th.offsetWidth;
+    const move = (ev) => {
+      const w = Math.max(36, startW + ev.clientX - startX);
+      th.style.width = `${w}px`;
+      colWidths[idx] = Math.round(w);
+    };
+    const up = () => {
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", up);
+      localStorage.setItem("gantt-bridge-col-widths", JSON.stringify(colWidths));
+    };
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", up);
+  });
+  handle.addEventListener("dblclick", () => {
+    th.style.width = "";
+    delete colWidths[idx];
+    localStorage.setItem("gantt-bridge-col-widths", JSON.stringify(colWidths));
+  });
+});
+
 // column visibility (persisted)
 const COLUMNS = [
   ["id", "#"], ["start", "開始"], ["finish", "完成"], ["duration", "工期"],
