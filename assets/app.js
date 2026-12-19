@@ -57,8 +57,7 @@ function pasteClipboard(afterIndex = selectedIndex) {
   return true;
 }
 window.addEventListener("error", (e) => {
-  const n = document.querySelector("#notice");
-  if (n) n.textContent = "錯誤：" + e.message;
+  notice("錯誤：" + e.message, { variant: "error" });
 });
 document.addEventListener("DOMContentLoaded", () => {});
 $("#tool-copy").addEventListener("click", copySelection);
@@ -92,12 +91,32 @@ function save() {
     v instanceof Date ? v.toISOString() : v));
 }
 let toastTimer;
-function notice(msg) {
+// Toast variants: default auto-dismisses; "loading" stays until replaced by
+// the result; "error" stays until dismissed so the message can be read or
+// screenshotted (shadcn-style close button).
+function notice(msg, opts = {}) {
   const n = $("#notice");
-  n.textContent = msg;
+  n.dataset.msg = msg;
+  n.innerHTML = "";
+  const span = document.createElement("span");
+  span.textContent = msg;
+  n.appendChild(span);
+  n.classList.toggle("error", opts.variant === "error");
+  n.setAttribute("role", opts.variant === "error" ? "alert" : "status");
+  if (opts.variant === "error") {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "toast-close";
+    btn.setAttribute("aria-label", "關閉通知");
+    btn.textContent = "×";
+    btn.addEventListener("click", () => n.classList.remove("show"));
+    n.appendChild(btn);
+  }
   n.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => n.classList.remove("show"), 3200);
+  if (opts.variant !== "error" && opts.variant !== "loading") {
+    toastTimer = setTimeout(() => n.classList.remove("show"), opts.duration || 3200);
+  }
 }
 
 function render() {
@@ -438,7 +457,7 @@ async function importFile(file) {
   const ext = file.name.split(".").pop().toLowerCase();
   if (ext === "mpp" || ext === "mpt" || ext === "mpx") {
     try {
-      notice(`讀取 ${file.name} 中（MPXJ 解析引擎載入中）…`);
+      notice(`讀取 ${file.name} 中（MPXJ 解析引擎載入中）…`, { variant: "loading" });
       const bytes = new Int8Array(await file.arrayBuffer());
       const mpxj = await import("../vendor/mpxj-web.js");
       project = C.fromMpxjJson(JSON.parse(mpxj.open(bytes)));
@@ -446,7 +465,7 @@ async function importFile(file) {
       notice(`已匯入 ${file.name}（${project.format.toUpperCase()}）：${project.tasks.length} 項任務${project.calendar ? `，已套用檔案內日曆「${project.calendar.name || "標準"}」（假日 ${project.calendar.holidays.length} 天）` : ""}。`);
       render();
     } catch (err) {
-      notice(`匯入失敗：${err.message}`);
+      notice(`匯入失敗：${err.message}`, { variant: "error" });
     }
     return;
   }
@@ -458,14 +477,14 @@ async function importFile(file) {
       const data = JSON.parse(text);
       project = { name: data.name || file.name, tasks: (data.tasks || []).map((t, i) => C.normalizeTask(t, i)) };
     } else {
-      notice(`不支援的格式：.${ext}`);
+      notice(`不支援的格式：.${ext}`, { variant: "error" });
       return;
     }
     notice(`已匯入 ${file.name}：${project.tasks.length} 項任務。`);
     selectTasks([], -1);
     render();
   } catch (err) {
-    notice(`匯入失敗：${err.message}`);
+    notice(`匯入失敗：${err.message}`, { variant: "error" });
   }
 }
 
@@ -947,7 +966,7 @@ window.addEventListener("keydown", (e) => {
   const mod = e.metaKey || e.ctrlKey;
   const textSelected = String(window.getSelection() || "").length > 0;
   if (mod && e.key.toLowerCase() === "c" && !textSelected) {
-    if (copySelection()) notice(`${$("#notice").textContent} Ctrl/⌘+V 貼上為新任務。`);
+    if (copySelection()) notice(`${$("#notice").dataset.msg || ""} Ctrl/⌘+V 貼上為新任務。`);
   } else if (mod && e.key.toLowerCase() === "v" && clipboardTask && !textSelected) {
     e.preventDefault();
     pasteClipboard();
