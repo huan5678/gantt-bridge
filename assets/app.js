@@ -244,6 +244,15 @@ function renderGantt() {
     if (t.milestone) {
       const cx = x(t.start), cy = y + ROW_H / 2, r = 8;
       parts.push(`<polygon points="${cx},${cy - r} ${cx + r},${cy} ${cx},${cy + r} ${cx - r},${cy}" class="milestone ${isCrit ? "crit" : ""}" data-i="${i}"><title>${esc(t.name)} ${C.fmtDate(t.start)}</title></polygon>`);
+      const mside = (pos, lx, anchor, yy) => {
+        const txt = barLabelText(t, barLabels[pos]);
+        if (txt) parts.push(`<text x="${lx}" y="${yy}" text-anchor="${anchor}" class="bar-side-label">${esc(txt)}</text>`);
+      };
+      mside("right", cx + r + 14, "start", cy + 4);
+      mside("left", cx - r - 14, "end", cy + 4);
+      mside("above", cx, "middle", y + 12);
+      mside("below", cx, "middle", y + ROW_H - 4);
+      if (barLabels.inside !== "none") mside("inside", cx + r + 14, "start", cy + 4);
     } else {
       const bx = x(t.start);
       const bw = Math.max(4, C.diffDays(t.start, t.finish) * px);
