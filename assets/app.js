@@ -279,12 +279,15 @@ function renderGantt() {
       const y1 = rowY.get(pred.id);
       const x2 = x(p.type === "FF" || p.type === "SF" ? t.finish : t.start);
       const y2 = rowY.get(t.id);
-      const midX = Math.max(x1 + 10, x2 - 10);
-      depParts.push(`<path d="M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2 - 4} ${y2}" class="dep" marker-end="url(#arrow)"/>`);
+      // route around side labels: down from predecessor, across above successor row, arrow into bar top
+      const vx = x1 + 12;
+      const entryX = x2 + 14;
+      const laneY = y2 - ROW_H / 2 + 2;
+      depParts.push(`<path d="M ${x1} ${y1} L ${vx} ${y1} L ${vx} ${laneY} L ${entryX} ${laneY} L ${entryX} ${y2 - 10}" class="dep" marker-end="url(#arrow)"/>`);
     }
   }
 
-  parts.splice(depInsertAt, 0, ...depParts);
+  parts.push(...depParts);
   svg.dataset.min = min.toISOString();
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
   svg.setAttribute("width", width);
