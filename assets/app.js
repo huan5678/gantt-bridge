@@ -248,8 +248,8 @@ function renderGantt() {
       };
       side("right", bx + bw + 6, "start", y + ROW_H / 2 + 4);
       side("left", bx - 6, "end", y + ROW_H / 2 + 4);
-      side("above", bx, "start", y + 12);
-      side("below", bx, "start", y + ROW_H - 4);
+      side("above", bx + bw / 2, "middle", y + 12);
+      side("below", bx + bw / 2, "middle", y + ROW_H - 4);
     }
   });
 
