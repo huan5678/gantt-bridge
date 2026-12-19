@@ -827,17 +827,29 @@ function cloneTask(t) {
   copy.color = t.color;
   return copy;
 }
+function renumber() {
+  const idMap = new Map();
+  project.tasks.forEach((t, idx) => { idMap.set(t.id, idx + 1); });
+  project.tasks.forEach((t, idx) => {
+    t.id = idx + 1;
+    t.predecessors = t.predecessors
+      .filter((p) => idMap.has(p.id))
+      .map((p) => ({ ...p, id: idMap.get(p.id) }));
+  });
+}
 function duplicateTask(i) {
   project.tasks.splice(i + 1, 0, cloneTask(project.tasks[i]));
   selectedIndex = i + 1;
+  renumber();
   render();
 }
 function deleteTask(i) {
   project.tasks.splice(i, 1);
   selectedIndex = Math.min(i, project.tasks.length - 1);
+  renumber();
   render();
 }
-document.addEventListener("keydown", (e) => {
+window.addEventListener("keydown", (e) => {
   const ae = document.activeElement;
   const editing = /TEXTAREA|SELECT/.test(ae?.tagName || "") ||
     (ae?.tagName === "INPUT" && ["name", "resource", "predecessors"].includes(ae.dataset?.f));
@@ -870,7 +882,7 @@ document.addEventListener("keydown", (e) => {
     document.querySelectorAll("#task-table tbody tr[data-i]").forEach((r) =>
       r.classList.toggle("selected", Number(r.dataset.i) === selectedIndex));
   }
-});
+}, true);
 function showContextMenu(x, y, i) {
   document.querySelector(".context-menu")?.remove();
   const menu = document.createElement("div");
