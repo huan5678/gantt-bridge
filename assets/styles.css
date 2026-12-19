@@ -301,3 +301,5 @@ tr.selected .row-actions, tr:hover .row-actions { visibility: visible; }
 #tool-del:hover { background: #fef2f2; color: #b91c1c; }
 
 #gantt .arrow-head { fill: #64748b; }
+
+#gantt, #gantt-scroll { user-select: none; -webkit-user-select: none; }
