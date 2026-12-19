@@ -68,7 +68,7 @@ function render() {
 
 function renderTable() {
   const tbody = $("#task-table tbody");
-  tbody.innerHTML = project.tasks.map((t, i) => `<tr data-i="${i}" class="${t.summary ? "summary" : ""}${i === selectedIndex ? " selected" : ""}">
+  tbody.innerHTML = project.tasks.map((t, i) => `<tr data-i="${i}" tabindex="0" class="${t.summary ? "summary" : ""}${i === selectedIndex ? " selected" : ""}">
     <td>${t.id}</td>
     <td><input data-f="name" value="${esc(t.name)}" style="padding-left:${(t.outlineLevel - 1) * 16 + 6}px"></td>
     <td><input data-f="start" type="date" value="${C.fmtDate(t.start)}"></td>
@@ -92,8 +92,9 @@ function renderTable() {
 
   tbody.querySelectorAll("tr[data-i]").forEach((tr) => {
     const i = Number(tr.dataset.i);
-    tr.addEventListener("click", () => {
+    tr.addEventListener("click", (e) => {
       selectedIndex = i;
+      if (!/INPUT|BUTTON|LABEL/.test(e.target.tagName)) tr.focus();
       tbody.querySelectorAll("tr[data-i]").forEach((r) =>
         r.classList.toggle("selected", Number(r.dataset.i) === i));
     });
@@ -833,6 +834,7 @@ document.addEventListener("keydown", (e) => {
   const editing = /TEXTAREA|SELECT/.test(ae?.tagName || "") ||
     (ae?.tagName === "INPUT" && ["name", "resource", "predecessors"].includes(ae.dataset?.f));
   if (selectedIndex < 0 || !project.tasks[selectedIndex]) return;
+  if (e.key === "Escape") { document.activeElement?.blur(); return; }
   const mod = e.metaKey || e.ctrlKey;
   const textSelected = String(window.getSelection() || "").length > 0;
   if (mod && e.key.toLowerCase() === "c" && !textSelected) {
