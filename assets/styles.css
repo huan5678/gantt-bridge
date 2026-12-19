@@ -198,3 +198,10 @@ main { padding-top: 8px; }
 #gantt .project-bar-done { fill: var(--accent); }
 #gantt .project-label { font-size: 11.5px; font-weight: 700; fill: var(--text); }
 .zoom #fit-btn { border-color: var(--accent); color: var(--accent-dark); font-weight: 600; }
+
+#task-table thead th { position: sticky; }
+.col-resizer {
+  position: absolute; right: -3px; top: 0; width: 7px; height: 100%;
+  cursor: col-resize; z-index: 3;
+}
+.col-resizer:hover { background: rgba(37,99,235,.35); }
