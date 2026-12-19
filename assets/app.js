@@ -26,6 +26,10 @@ let selectedIndex = -1;
 let selectedSet = new Set();
 let clipboardTask = null;
 let clipboardTasks = [];
+function updateToolbar() {
+  const bar = document.querySelector(".task-tools");
+  if (bar) bar.style.display = selectedSet.size ? "inline-flex" : "none";
+}
 window.addEventListener("error", (e) => {
   const n = document.querySelector("#notice");
   if (n) n.textContent = "錯誤：" + e.message;
@@ -137,6 +141,7 @@ function renderTable() {
       if (!/INPUT|BUTTON|LABEL/.test(e.target.tagName)) tr.focus();
       tbody.querySelectorAll("tr[data-i]").forEach((r) =>
         r.classList.toggle("selected", selectedSet.has(Number(r.dataset.i))));
+      updateToolbar();
     });
     tr.addEventListener("contextmenu", (e) => {
       e.preventDefault();
@@ -708,7 +713,7 @@ document.querySelectorAll(".menu").forEach((menu) => {
     if (!wasOpen) menu.classList.add("open");
   });
   menu.querySelector(".menu-list").addEventListener("click", (e) => {
-    if (/SELECT|INPUT|TEXTAREA|LABEL|OPTION/.test(e.target.tagName)) {
+    if (e.target.closest("select, input, textarea, label")) {
       e.stopPropagation();
       return;
     }
