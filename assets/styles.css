@@ -205,3 +205,6 @@ main { padding-top: 8px; }
   cursor: col-resize; z-index: 3;
 }
 .col-resizer:hover { background: rgba(37,99,235,.35); }
+
+.menu-list { min-width: 300px; }
+.menu-item > span:first-child { white-space: nowrap; }
