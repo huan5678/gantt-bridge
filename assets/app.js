@@ -529,7 +529,17 @@ function renderCalendarSettings() {
   const c = cal();
   const dayNames = ["日", "一", "二", "三", "四", "五", "六"];
   $("#calendar-settings").innerHTML = `
-    <p class="menu-label">工期計算方式${c.source === "mpp" ? `（來自 .mpp 日曆「${esc(c.name || "標準")}」）` : ""}</p>
+    <p class="menu-label">日曆範本${c.source === "mpp" ? `（目前來自 .mpp「${esc(c.name || "標準")}」）` : ""}</p>
+    <label class="menu-item col-toggle"><span>範本</span>
+      <select id="cal-preset">
+        <option value="">自訂</option>
+        <option value="standard">標準（週一至週五）</option>
+        <option value="sixday">週一至週六</option>
+        <option value="sunday">週休週日</option>
+        <option value="calendar">日曆天（全年無休）</option>
+      </select></label>
+    <div class="menu-sep"></div>
+    <p class="menu-label">工期計算方式</p>
     <label class="menu-item col-toggle"><span>工作天（跳過例假日）</span>
       <input type="radio" name="cal-mode" value="work" ${c.mode === "work" ? "checked" : ""}></label>
     <label class="menu-item col-toggle"><span>日曆天（連續計算）</span>
@@ -547,6 +557,20 @@ function renderCalendarSettings() {
     for (const t of project.tasks) if (!t.milestone) t.finish = finishFrom(t.start, t.durationDays);
     render();
   };
+  $("#cal-preset").addEventListener("change", (e) => {
+    const presets = {
+      standard: { mode: "work", weekend: [0, 6] },
+      sixday: { mode: "work", weekend: [0] },
+      sunday: { mode: "work", weekend: [0] },
+      calendar: { mode: "calendar", weekend: [] },
+    };
+    const preset = presets[e.target.value];
+    if (!preset) return;
+    Object.assign(cal(), preset, { source: "preset" });
+    recalc();
+    renderCalendarSettings();
+    notice("已套用日曆範本，完成日已依新日曆重算。");
+  });
   document.querySelectorAll("[name=cal-mode]").forEach((r) =>
     r.addEventListener("change", () => { cal().mode = r.value; recalc(); }));
   document.querySelectorAll("[data-weekend]").forEach((box) =>
