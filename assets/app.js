@@ -413,6 +413,8 @@ function fitProject() {
   const days = Math.max(7, C.diffDays(min, max) + 5);
   const w = $("#gantt-scroll").clientWidth - 16;
   fitPx = Math.max(0.6, w / days);
+  document.querySelectorAll("[data-zoom]").forEach((b) => b.classList.remove("active"));
+  $("#fit-btn").classList.add("active");
   renderGantt();
   $("#gantt-scroll").scrollLeft = 0;
 }
@@ -421,6 +423,7 @@ $("#fit-menu").addEventListener("click", fitProject);
 document.querySelectorAll("[data-zoom]").forEach((btn) => {
   btn.addEventListener("click", () => {
     fitPx = null;
+    $("#fit-btn").classList.remove("active");
     zoom = btn.dataset.zoom;
     document.querySelectorAll("[data-zoom]").forEach((b) => b.classList.toggle("active", b === btn));
     renderGantt();
