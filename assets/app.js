@@ -29,8 +29,8 @@ function cal() {
   if (!project.calendar) project.calendar = { mode: "work", weekend: [0, 6], holidays: [] };
   return project.calendar;
 }
-function finishFrom(start, duration) { return C.addWorkDays(start, duration, cal()); }
-function durationFrom(start, finish) { return Math.max(0, C.workDaysBetween(start, finish, cal())); }
+function finishFrom(start, duration) { return duration <= 0 ? new Date(start) : C.addWorkDays(start, duration - 1, cal()); }
+function durationFrom(start, finish) { return Math.max(1, C.workDaysBetween(start, finish, cal()) + 1); }
 
 function load() {
   try {
@@ -486,7 +486,7 @@ document.querySelectorAll("[data-export]").forEach((btn) => {
 
 // bar label positions (persisted): inside/left/right/above/below
 const LABEL_FIELDS = [["none","不顯示"],["name","任務名稱"],["resource","資源"],
-  ["start","開始日期"],["finish","完成日期"],["dates","開始–完成"],["percent","完成%"],["duration","工期"]];
+  ["start","開始日期"],["finish","完成日期"],["dates","開始–完成"],["percent","完成%"],["duration","工作日"]];
 let barLabels = { inside: "name", right: "resource", left: "none", above: "none", below: "none",
   ...JSON.parse(localStorage.getItem("gantt-bridge-bar-labels") || "{}") };
 function barLabelText(t, field) {
@@ -549,7 +549,7 @@ document.querySelectorAll("#task-table thead th").forEach((th, idx) => {
 
 // column visibility (persisted)
 const COLUMNS = [
-  ["id", "#"], ["start", "開始"], ["finish", "完成"], ["duration", "工期"],
+  ["id", "#"], ["start", "開始"], ["finish", "完成"], ["duration", "工作日"],
   ["percent", "完成%"], ["pred", "前置任務"], ["resource", "資源"], ["milestone", "里程碑"],
 ];
 let hiddenCols = new Set(JSON.parse(localStorage.getItem("gantt-bridge-cols") || "[]"));
@@ -600,7 +600,7 @@ function renderCalendarSettings() {
         <option value="calendar">日曆天（全年無休）</option>
       </select></label>
     <div class="menu-sep"></div>
-    <p class="menu-label">工期計算方式</p>
+    <p class="menu-label">工作日計算方式</p>
     <label class="menu-item col-toggle"><span>工作天（跳過例假日）</span>
       <input type="radio" name="cal-mode" value="work" ${c.mode === "work" ? "checked" : ""}></label>
     <label class="menu-item col-toggle"><span>日曆天（連續計算）</span>
@@ -613,7 +613,7 @@ function renderCalendarSettings() {
     <p class="menu-label">國定假日／自訂假日（一行一個，YYYY-MM-DD）</p>
     <textarea id="holidays-input" rows="4" placeholder="2026-01-01">${esc((c.holidays || []).join("\n"))}</textarea>
     <button class="menu-item" id="holidays-apply">套用假日</button>
-    <p class="hint">變更後所有任務的完成日依新日曆重算（工期不變）。</p>`;
+    <p class="hint">變更後所有任務的完成日依新日曆重算（工作日不變）。</p>`;
   const recalc = () => {
     for (const t of project.tasks) if (!t.milestone) t.finish = finishFrom(t.start, t.durationDays);
     render();
