@@ -23,6 +23,12 @@ const SAMPLE = {
 let project = load() || structuredClone(SAMPLE);
 let zoom = "week";
 let fitPx = null; // px/day override when fitting whole project
+function cal() {
+  if (!project.calendar) project.calendar = { mode: "work", weekend: [0, 6], holidays: [] };
+  return project.calendar;
+}
+function finishFrom(start, duration) { return C.addWorkDays(start, duration, cal()); }
+function durationFrom(start, finish) { return Math.max(0, C.workDaysBetween(start, finish, cal())); }
 
 function load() {
   try {
@@ -43,6 +49,10 @@ function notice(msg) {
 
 function render() {
   $("#project-name").value = project.name;
+  if (document.querySelector("#calendar-settings")?.dataset.project !== project.name) {
+    document.querySelector("#calendar-settings").dataset.project = project.name;
+    renderCalendarSettings();
+  }
   renderTable();
   renderGantt();
   $("#mermaid-out").value = C.toMermaid(project);
@@ -82,9 +92,9 @@ function renderTable() {
         const t = project.tasks[i];
         const f = input.dataset.f;
         if (f === "name" || f === "resource") t[f] = input.value;
-        else if (f === "start") { t.start = C.parseDate(input.value) || t.start; t.finish = C.addDays(t.start, t.durationDays); }
-        else if (f === "finish") { t.finish = C.parseDate(input.value) || t.finish; t.durationDays = Math.max(0, C.diffDays(t.start, t.finish)); }
-        else if (f === "durationDays") { t.durationDays = Math.max(0, Number(input.value) || 0); t.finish = C.addDays(t.start, t.durationDays); t.milestone = t.durationDays === 0; }
+        else if (f === "start") { t.start = C.parseDate(input.value) || t.start; t.finish = finishFrom(t.start, t.durationDays); }
+        else if (f === "finish") { t.finish = C.parseDate(input.value) || t.finish; t.durationDays = durationFrom(t.start, t.finish); }
+        else if (f === "durationDays") { t.durationDays = Math.max(0, Number(input.value) || 0); t.finish = finishFrom(t.start, t.durationDays); t.milestone = t.durationDays === 0; }
         else if (f === "percent") t.percent = Math.min(100, Math.max(0, Number(input.value) || 0));
         else if (f === "predecessors") t.predecessors = C.parsePredecessors(input.value);
         else if (f === "milestone") { t.milestone = input.checked; if (t.milestone) { t.durationDays = 0; t.finish = t.start; } }
@@ -156,7 +166,7 @@ function renderGantt() {
   for (let d = 0; d <= days; d++) {
     const date = C.addDays(min, d);
     const dx = LABEL_W + d * px;
-    if (date.getDay() === 0 || date.getDay() === 6) {
+    if (!C.isWorkDay(date, cal())) {
       parts.push(`<rect x="${dx}" y="${HEADER_H}" width="${px}" height="${height - HEADER_H}" class="weekend"/>`);
     }
     const label =
@@ -265,11 +275,11 @@ function attachDrag(svg, px) {
         const deltaDays = Math.round((e.clientX - startX) / px);
         if (resizing) {
           t.durationDays = Math.max(0, origDuration + deltaDays);
-          t.finish = C.addDays(t.start, t.durationDays);
+          t.finish = finishFrom(t.start, t.durationDays);
           t.milestone = t.durationDays === 0;
         } else {
           t.start = C.addDays(origStart, deltaDays);
-          t.finish = C.addDays(t.start, t.durationDays);
+          t.finish = finishFrom(t.start, t.durationDays);
         }
         renderGantt();
       };
@@ -287,10 +297,10 @@ function attachDrag(svg, px) {
       if (t.summary) return;
       const step = zoom === "day" ? 1 : 7;
       let handled = true;
-      if (e.key === "ArrowRight" && e.shiftKey) { t.durationDays += step; t.finish = C.addDays(t.start, t.durationDays); }
-      else if (e.key === "ArrowLeft" && e.shiftKey) { t.durationDays = Math.max(0, t.durationDays - step); t.finish = C.addDays(t.start, t.durationDays); }
-      else if (e.key === "ArrowRight") { t.start = C.addDays(t.start, step); t.finish = C.addDays(t.start, t.durationDays); }
-      else if (e.key === "ArrowLeft") { t.start = C.addDays(t.start, -step); t.finish = C.addDays(t.start, t.durationDays); }
+      if (e.key === "ArrowRight" && e.shiftKey) { t.durationDays += step; t.finish = finishFrom(t.start, t.durationDays); }
+      else if (e.key === "ArrowLeft" && e.shiftKey) { t.durationDays = Math.max(0, t.durationDays - step); t.finish = finishFrom(t.start, t.durationDays); }
+      else if (e.key === "ArrowRight") { t.start = C.addDays(t.start, step); t.finish = finishFrom(t.start, t.durationDays); }
+      else if (e.key === "ArrowLeft") { t.start = C.addDays(t.start, -step); t.finish = finishFrom(t.start, t.durationDays); }
       else handled = false;
       if (handled) { e.preventDefault(); t.milestone = t.durationDays === 0; render(); }
     });
@@ -513,6 +523,48 @@ document.querySelectorAll("[data-col]").forEach((box) => {
     applyColumns();
   });
 });
+
+// calendar settings UI
+function renderCalendarSettings() {
+  const c = cal();
+  const dayNames = ["日", "一", "二", "三", "四", "五", "六"];
+  $("#calendar-settings").innerHTML = `
+    <p class="menu-label">工期計算方式</p>
+    <label class="menu-item col-toggle"><span>工作天（跳過例假日）</span>
+      <input type="radio" name="cal-mode" value="work" ${c.mode === "work" ? "checked" : ""}></label>
+    <label class="menu-item col-toggle"><span>日曆天（連續計算）</span>
+      <input type="radio" name="cal-mode" value="calendar" ${c.mode === "calendar" ? "checked" : ""}></label>
+    <div class="menu-sep"></div>
+    <p class="menu-label">每週例假日（不上工）</p>
+    <div class="weekend-row">${dayNames.map((n, i) =>
+      `<label><input type="checkbox" data-weekend="${i}" ${c.weekend.includes(i) ? "checked" : ""}>${n}</label>`).join("")}</div>
+    <div class="menu-sep"></div>
+    <p class="menu-label">國定假日／自訂假日（一行一個，YYYY-MM-DD）</p>
+    <textarea id="holidays-input" rows="4" placeholder="2026-01-01">${esc((c.holidays || []).join("\n"))}</textarea>
+    <button class="menu-item" id="holidays-apply">套用假日</button>
+    <p class="hint">變更後所有任務的完成日依新日曆重算（工期不變）。</p>`;
+  const recalc = () => {
+    for (const t of project.tasks) if (!t.milestone) t.finish = finishFrom(t.start, t.durationDays);
+    render();
+  };
+  document.querySelectorAll("[name=cal-mode]").forEach((r) =>
+    r.addEventListener("change", () => { cal().mode = r.value; recalc(); }));
+  document.querySelectorAll("[data-weekend]").forEach((box) =>
+    box.addEventListener("change", () => {
+      const d = Number(box.dataset.weekend);
+      cal().weekend = box.checked
+        ? [...new Set([...cal().weekend, d])].sort()
+        : cal().weekend.filter((x) => x !== d);
+      recalc();
+    }));
+  $("#holidays-apply").addEventListener("click", () => {
+    cal().holidays = $("#holidays-input").value.split(/\s+/)
+      .map((s) => s.trim()).filter((s) => /^\d{4}-\d{2}-\d{2}$/.test(s));
+    recalc();
+    notice(`已套用 ${cal().holidays.length} 個假日。`);
+  });
+}
+renderCalendarSettings();
 
 // menu bar behaviour
 document.querySelectorAll(".menu").forEach((menu) => {
