@@ -234,6 +234,7 @@ function renderGantt() {
     </g>`);
   }
   const rowY = new Map();
+  const depInsertAt = parts.length;
   tasks.forEach((t, i) => {
     const y = HEADER_H + i * ROW_H;
     rowY.set(t.id, y + ROW_H / 2);
@@ -267,7 +268,8 @@ function renderGantt() {
     }
   });
 
-  // dependency arrows
+  // dependency arrows (inserted under bars/labels so lines never cross text)
+  const depParts = [];
   const byId = new Map(tasks.map((t) => [t.id, t]));
   for (const t of tasks) {
     for (const p of t.predecessors) {
@@ -278,10 +280,11 @@ function renderGantt() {
       const x2 = x(p.type === "FF" || p.type === "SF" ? t.finish : t.start);
       const y2 = rowY.get(t.id);
       const midX = Math.max(x1 + 10, x2 - 10);
-      parts.push(`<path d="M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2 - 4} ${y2}" class="dep" marker-end="url(#arrow)"/>`);
+      depParts.push(`<path d="M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2 - 4} ${y2}" class="dep" marker-end="url(#arrow)"/>`);
     }
   }
 
+  parts.splice(depInsertAt, 0, ...depParts);
   svg.dataset.min = min.toISOString();
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
   svg.setAttribute("width", width);
